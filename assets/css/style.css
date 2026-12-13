@@ -1,3 +1,12 @@
+:root {
+    --yellow: yellow;
+    --aqua: aqua;
+    --red: red;
+    --panel: rgba(0, 0, 0, 0.4);
+    --button-hover: #357ab7;
+    --button-active: #2a5a8f;
+}
+
 body {
     font-family: 'Lato', sans-serif;
     margin: 0;
@@ -9,32 +18,23 @@ body {
     background-position: center;
 }
 
-/* Animation for curtain raiser */
-@keyframes fade-in-out {
-
-    0%,
-    100% {
-        opacity: 0;
-    }
-
-    50% {
-        opacity: 2;
-    }
+strong {
+    color: var(--yellow);
 }
 
+/* ---------- Intro curtain ---------- */
 #curtain-raiser {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color:yellow;
-    
+    inset: 0;
+    background-color: var(--yellow);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 9999;
-    
+}
+
+#curtain-raiser[hidden] {
+    display: none;
 }
 
 .curtain {
@@ -44,16 +44,7 @@ body {
     animation: fade-in-out 3s ease-in-out infinite;
 }
 
-
-#container {
-    max-width: 700px;
-    margin: 0 auto;
-    background-color: rgba(0, 0, 0, 0.4);
-    padding: 15px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
+/* ---------- Header ---------- */
 header {
     text-align: center;
     margin-bottom: 20px;
@@ -62,42 +53,58 @@ header {
 
 #logo {
     font-family: 'Roboto Condensed', sans-serif;
-    color: yellow;
+    color: var(--yellow);
     font-size: 40px;
     letter-spacing: 2px;
-    max-width: 50vw;
     margin: 20px auto;
 }
 
 header p {
-    color: aqua;
+    color: var(--aqua);
     font-size: 15px;
     letter-spacing: 1px;
 }
 
-/* Keyframes for the breathing effect */
-@keyframes breathe {
-
-    0%,
-    100% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.4);
-    }
-}
-
-#rules-container {
-    max-width: 800px;
-    margin: 0 auto;
-    background-color: rgba(0, 0, 0, 0.4);
-    padding-bottom: 1em;
-    margin-top: auto;
+/* ---------- Rules ---------- */
+#rules-container,
+#container {
+    max-width: 700px;
+    margin: 0 auto 20px;
+    background-color: var(--panel);
     border-radius: 10px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
+#rules-container {
+    padding-bottom: 1em;
+}
+
+#container {
+    padding: 15px;
+}
+
+#rules {
+    background-color: var(--aqua);
+    border-radius: 5px;
+    color: #000;
+    letter-spacing: 1px;
+}
+
+#rules summary {
+    font-size: 25px;
+    font-weight: bold;
+    text-align: center;
+    color: var(--red);
+    cursor: pointer;
+    padding: 10px;
+}
+
+#rules p,
+#rules ul {
+    margin: 10px;
+}
+
+/* ---------- Choices ---------- */
 .quantum-choices,
 #duel-results {
     border-bottom: 1px solid #e7e7e7;
@@ -105,98 +112,54 @@ header p {
     margin-bottom: 20px;
 }
 
-#rules p,
-ul {
-    color: #000000;
-    letter-spacing: 1px;
-    margin-left: 26px;
-    margin: 10px;
-}
-
-strong {
-    color: yellow;
-}
-
-#rules ul {
-    display: none;
-}
-
-#rules:hover>ul {
-    display: block;
-}
-
-#rules {
-    background-color: aqua;
-    border-radius: 5px;
-}
-
-#rules h2 {
-    font-size: 25px;
-    text-align: center;
-    color: red;
-}
-
-#rules i {
-    margin-left: 50%;
-}
-
 .quantum-choices h2 {
-    color: yellow;
+    color: var(--yellow);
     font-size: 30px;
-    margin-bottom: 25px;
-    margin-left: 30%;
     font-weight: 500;
-
+    text-align: center;
+    margin-bottom: 25px;
     animation: breathe 2s infinite;
 }
 
-.quantum-choices button {
-    display: block;
-    width: 80%;
-    padding: 10px 15px 10px;
-    margin: 10px 70px;
-    background-color: aqua;
+#choices {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+#choices button {
+    width: min(100%, 420px);
+    padding: 10px 15px;
+    background-color: var(--aqua);
     color: black;
     border: none;
     border-radius: 5px;
+    font-size: 1.2rem;
+    letter-spacing: 1px;
     cursor: pointer;
     transition: background-color 0.3s;
 }
 
-#quantumRock, #photonPaper, #superpositionScissors,
-#entangledLizard, #spockWaveFunction {
-    font-size: 1.2rem;
-    letter-spacing: 1px;
+#choices button i {
+    color: #f20232;
+    font-size: 20px;
 }
 
-.quantum-choices button:hover {
-    background-color: #357ab7;
+#choices button:hover {
+    background-color: var(--button-hover);
 }
 
-.quantum-choices button:active {
-    background-color: #2a5a8f;
+#choices button:active {
+    background-color: var(--button-active);
 }
 
-/* bounce animation */
-@keyframes bounce {
-
-    0%,
-    20%,
-    50%,
-    80%,
-    100% {
-        transform: translateY(0);
-    }
-
-    40% {
-        transform: translateY(-10px);
-    }
-
-    60% {
-        transform: translateY(-5px);
-    }
+#choices button:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
 }
 
+/* ---------- Results ---------- */
 #duel-results {
     display: flex;
     justify-content: space-between;
@@ -204,34 +167,31 @@ strong {
     margin-top: 20px;
 }
 
-#duel-results p {
-    font-size: 20px;
-}
-
 .choice-display {
     flex-basis: 40%;
     text-align: center;
     margin-bottom: 10px;
-    color: yellow;
+    color: var(--yellow);
 }
 
 .choice-display img {
     width: 250px;
+    max-width: 100%;
     border: 1px solid #ccc;
     border-radius: 8px;
     margin: 10px 0;
-
     animation: bounce 0.8s infinite;
 }
 
-#quantum-scoreboard{
-    position: static;
-    background-color: black;
-    padding-top: 1em;
+/* ---------- Scoreboard ---------- */
+#quantum-scoreboard {
     position: sticky;
     bottom: 0;
     z-index: 100;
+    background-color: black;
+    padding-top: 1em;
 }
+
 .quantum-scoreboard {
     text-align: center;
     color: #e7e7e7;
@@ -239,67 +199,90 @@ strong {
 
 .quantum-scoreboard p {
     font-size: 20px;
-    padding-bottom: 0;
+    margin: 0 0 10px;
 }
 
+#duelReason {
+    min-height: 1.4em;
+    font-style: italic;
+    color: var(--aqua);
+}
 
-/* media query for screens 600px and down*/
+.outcome-win  { color: lime; }
+.outcome-lose { color: var(--red); }
+.outcome-tie  { color: var(--yellow); }
 
+/* ---------- Game-over dialog ---------- */
+#gameOver {
+    border: 3px solid var(--aqua);
+    border-radius: 10px;
+    background: black;
+    color: #e7e7e7;
+    text-align: center;
+    padding: 20px 30px;
+}
+
+#gameOver::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+#gameOver h2 {
+    color: var(--red);
+}
+
+#gameOver button {
+    background-color: var(--aqua);
+    border: none;
+    border-radius: 5px;
+    padding: 10px 20px;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+/* ---------- Animations ---------- */
+@keyframes fade-in-out {
+    0%, 100% { opacity: 0; }
+    50%      { opacity: 1; }
+}
+
+@keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.4); }
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-10px); }
+    60% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .curtain,
+    .quantum-choices h2,
+    .choice-display img {
+        animation: none;
+    }
+}
+
+/* ---------- Small screens ---------- */
 @media (max-width: 600px) {
+    #rules-container,
+    #container {
+        width: auto;
+        margin-left: 10px;
+        margin-right: 10px;
+    }
 
-    #quantumRock,
-    #photonPaper,
-    #superpositionScissors,
-    #entangledLizard,
-    #spockWaveFunction {
+    #choices button {
         font-size: 1em;
     }
+
     .choice-display {
         flex-basis: 100%;
-    }
-
-   #rules-container {
-       width: 310px;
-       margin: 0 auto;
-       background-color: rgba(0, 0, 0, 0.4);
-       padding-bottom: 1em;
-       margin-top: auto;
-       border-radius: 10px;
-       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-   }
-
-    #rules p {
-        margin-left: 10px;
-    }
-
-    #rules ul {
-    display: none;
-    }
-
-    #rules h2 {
-    font-size: 25px;
-    text-align: center;
-    color: red;
-    cursor: pointer;
     }
 
     .choice-display img {
         width: 200px;
     }
-
-    .quantum-choices h2 {
-        margin-left: 15%;
-    }
-
-    .quantum-choices button {
-        margin-left: 35px;
-    }
 }
 
-/* media query for larger screens */
-@media (min-width: 768px) {
-    .quantum-scoreboard {
-        position: sticky;
-        bottom: 0;
-    }
-}
