@@ -1,91 +1,96 @@
 <!DOCTYPE html>
 <html lang="en-US">
-  <head>
+<head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Duels RPSLS</title>
 
-    <!-- font awesome and google fonts-->
-    <script src="https://kit.fontawesome.com/95a43c4ec4.js" crossorigin="anonymous"></script>
+    <!-- Font Awesome and Google Fonts -->
+    <script src="https://kit.fontawesome.com/95a43c4ec4.js" crossorigin="anonymous" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&family=Roboto+Condensed&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&family=Roboto+Condensed&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="assets/css/style.css">
-    <!-- Title-->
-    <title>Quantum Duels RPSLS</title>
-    <!-- Favicon-->
+
+    <!-- Favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon_io/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon_io/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon_io/favicon-16x16.png">
     <link rel="manifest" href="./assets/favicon_io/site.webmanifest">
-  </head>
 
-  <body>
-    <div id = "curtain-raiser">
+    <script src="assets/js/script.js" defer></script>
+</head>
+
+<body>
+    <div id="curtain-raiser">
         <div class="curtain"></div>
     </div>
 
-        <header>
-            <h1 id="logo">Quantum Duels</h1>
-            <p>Welcome to the battle realm, outsmart your quantum opponent!</p>
-        </header>
-    
-        <!-- Rules Section -->
+    <header>
+        <h1 id="logo">Quantum Duels</h1>
+        <p>Welcome to the battle realm, outsmart your quantum opponent!</p>
+    </header>
+
+    <main>
         <div id="rules-container">
-        <section id="rules">
-            <h2>Game Rules</h2>
-            <p>
-                Quantum Duels follows the rules of Rock, Paper, Scissors, Lizard, Spock with a quantum twist: </p>
-            <ul>
-                <li>Quantum Rock crushes Superposition Scissors and Entangled Lizard</li>
-                <li>Photon Paper covers Quantum Rock and disproves Spock Wave-Function</li>
-                <li>Superposition Scissors cuts Photon Paper and decapitates Entangled Lizard</li>
-                <li>Entangled Lizard eats Photon Paper and poisons Spock Wave-Function</li>
-                <li>Spock Wave-Function smashes Superposition Scissors and vaporizes Quantum Rock</li>
-            </ul>
-            <i class="fa-brands fa-battle-net fa-spin" style="color: red; font-size: 30px;"></i>
+            <details id="rules">
+                <summary>Game Rules</summary>
+                <p>Quantum Duels follows the rules of Rock, Paper, Scissors, Lizard, Spock with a quantum twist. You have three rounds: each defeat costs one, ties are free, and every win scores a quantum point.</p>
+                <ul>
+                    <li>Quantum Rock crushes Superposition Scissors and Entangled Lizard</li>
+                    <li>Photon Paper covers Quantum Rock and disproves Spock Wave-Function</li>
+                    <li>Superposition Scissors cuts Photon Paper and decapitates Entangled Lizard</li>
+                    <li>Entangled Lizard eats Photon Paper and poisons Spock Wave-Function</li>
+                    <li>Spock Wave-Function smashes Superposition Scissors and vaporizes Quantum Rock</li>
+                </ul>
+            </details>
+        </div>
+
+        <section id="container">
+            <div class="quantum-choices">
+                <h2>Quantum Choices</h2>
+                <div id="choices">
+                    <button type="button" data-choice="quantumRock">Quantum Rock <i class="fa-solid fa-hand-back-fist" aria-hidden="true"></i></button>
+                    <button type="button" data-choice="photonPaper">Photon Paper <i class="fa-regular fa-hand" aria-hidden="true"></i></button>
+                    <button type="button" data-choice="superpositionScissors">Superposition Scissors <i class="fa-solid fa-hand-scissors" aria-hidden="true"></i></button>
+                    <button type="button" data-choice="entangledLizard">Entangled Lizard <i class="fa-regular fa-hand-lizard" aria-hidden="true"></i></button>
+                    <button type="button" data-choice="spockWaveFunction">Spock Wave-Function <i class="fa-solid fa-hand-spock" aria-hidden="true"></i></button>
+                </div>
+            </div>
+
+            <div id="duel-results" aria-live="polite">
+                <div class="choice-display">
+                    <h3>Your Quantum Choice</h3>
+                    <p id="playerChoiceName">—</p>
+                    <img id="playerChoiceImage" src="assets/images/rpsls.png" alt="Your choice will appear here">
+                </div>
+                <div class="choice-display">
+                    <h3>Opponent's Quantum State</h3>
+                    <p id="computerChoiceName">—</p>
+                    <img id="computerChoiceImage" src="assets/images/rpsls.png" alt="Opponent's choice will appear here">
+                </div>
+            </div>
         </section>
-</div>
-    
-<!-- main game area-->
-<section id="container">
+    </main>
 
-        <div class="quantum-choices">
-
-            <h2>Quantum Choices</h2>
-            <button class= "data-choice" id= "quantumRock" aria-label="Choose Quantum Rock">Quantum Rock <i class="fa-solid fa-hand-back-fist" style="color: #f20232; font-size: 20px;"></i></button>
-            <button class= "data-choice"  id= "photonPaper" aria-label="Choose Photon Paper">Photon Paper <i class="fa-regular fa-hand" style="color: #f10404; font-size: 20px;"></i></button>
-            <button class= "data-choice"  id= "superpositionScissors" aria-label="Choose Superposition Scissors">Superposition
-                Scissors <i class="fa-solid fa-hand-scissors" style="color: #f2071f; font-size: 20px;"></i></button>
-            <button class= "data-choice"  id= "entangledLizard" aria-label="Choose Entangled Lizard">Entangled Lizard <i class="fa-regular fa-hand-lizard" style="color: #ed0713; font-size: 20px;"></i></button>
-            <button class= "data-choice"  id= "spockWaveFunction" aria-label="Choose Spock Wave-Function">Spock
-                Wave-Function <i class="fa-solid fa-hand-spock" style="color: #fa0000; font-size: 20px;"></i></button>
-
-        </div>
-
-        <div id="duel-results">
-
-            <div class="choice-display">
-                <h3 id="playerChoice"><strong>Your Quantum Choice:</strong></h3>
-                <img id="playerChoiceImage" src="assets/images/rpsls.png" alt="Player's choice">
-            </div>
-            <div class="choice-display">
-                <h3 id="ComputerChoice"><strong>Opponent's Quantum State:</strong></h3>
-                <img id="computerChoiceImage" src="assets/images/rpsls.png" alt="Computer's choice">
-            </div>
-
-        </div>
-</section>
-       
-    <!-- Quantum Scoreboard Area -->
-<footer id="quantum-scoreboard">
-        <div class="quantum-scoreboard">
+    <!-- Quantum Scoreboard -->
+    <footer id="quantum-scoreboard">
+        <div class="quantum-scoreboard" aria-live="polite">
             <p><strong>Duel Outcome:</strong> <span id="duelOutcome"></span></p>
+            <p id="duelReason"></p>
             <p><strong>Quantum Points:</strong> <span id="quantumPoints">0</span></p>
             <p><strong>Rounds Remaining:</strong> <span id="duelRounds">3</span></p>
         </div>
-    </footer> 
-    <script src="assets/js/script.js"></script>
-    </body>
+    </footer>
+
+    <!-- Game over -->
+    <dialog id="gameOver">
+        <h2>Game Over!</h2>
+        <p>Your quantum points: <strong id="finalScore">0</strong></p>
+        <form method="dialog">
+            <button autofocus>Play again</button>
+        </form>
+    </dialog>
+</body>
+</html>
