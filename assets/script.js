@@ -1,7 +1,15 @@
-// Declaring variables
-let score = 0;
-let rounds = 3;
+'use strict';
 
+/* ---------- Config ---------- */
+const STARTING_ROUNDS = 3;
+const BASE_COUNTER_CHANCE = 0.3;      // chance to counter the predicted move at score 0
+const COUNTER_CHANCE_PER_POINT = 0.05; // extra chance per point scored
+const MAX_COUNTER_CHANCE = 0.7;
+const HISTORY_DECAY = 0.8;            // older moves fade so the computer adapts
+const PLACEHOLDER_IMAGE = 'assets/images/rpsls.png';
+const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
+
+/* ---------- Rules ---------- */
 const CHOICES = [
     'quantumRock',
     'photonPaper',
@@ -10,7 +18,6 @@ const CHOICES = [
     'spockWaveFunction'
 ];
 
-// Friendly names shown to the player
 const CHOICE_NAMES = {
     quantumRock: 'Quantum Rock',
     photonPaper: 'Photon Paper',
@@ -28,179 +35,174 @@ const BEATS = {
     spockWaveFunction: ['quantumRock', 'superpositionScissors']
 };
 
+// What the winner does to the loser, e.g. "Photon Paper covers Quantum Rock"
+const ACTIONS = {
+    quantumRock: { superpositionScissors: 'crushes', entangledLizard: 'crushes' },
+    photonPaper: { quantumRock: 'covers', spockWaveFunction: 'disproves' },
+    superpositionScissors: { photonPaper: 'cuts', entangledLizard: 'decapitates' },
+    entangledLizard: { photonPaper: 'eats', spockWaveFunction: 'poisons' },
+    spockWaveFunction: { superpositionScissors: 'smashes', quantumRock: 'vaporizes' }
+};
+
+const OUTCOME_TEXT = {
+    win: 'You Prevailed!',
+    lose: 'Quantum Defeat!',
+    tie: 'Quantum Stalemate!'
+};
+
+/* ---------- State ---------- */
 function createEmptyHistory() {
-    const history = {};
-    CHOICES.forEach(function (choice) {
-        history[choice] = 0;
-    });
-    return history;
+    return Object.fromEntries(CHOICES.map((choice) => [choice, 0]));
 }
 
-let playerHistory = createEmptyHistory();
+const state = {
+    score: 0,
+    rounds: STARTING_ROUNDS,
+    history: createEmptyHistory()
+};
 
-// Declaring variables for DOM elements
-const playerChoice = document.getElementById('playerChoice');
-// Renamed: this used to clash with the computerChoice variable inside playGame
-const computerChoiceText = document.getElementById('ComputerChoice');
-const duelOutcome = document.getElementById('duelOutcome');
-const playerChoiceImage = document.getElementById('playerChoiceImage');
-const computerChoiceImage = document.getElementById('computerChoiceImage');
-const quantumPoints = document.getElementById('quantumPoints');
-const duelRounds = document.getElementById('duelRounds');
-const curtainRaiser = document.getElementById('curtain-raiser');
-const gameContent = document.getElementById('container');
-const gameRules = document.getElementById('rules');
-const rulesList = gameRules.getElementsByTagName('ul')[0];
-const buttons = document.getElementsByTagName("button");
+/* ---------- DOM ---------- */
+const el = {
+    curtain: document.getElementById('curtain-raiser'),
+    choices: document.getElementById('choices'),
+    playerName: document.getElementById('playerChoiceName'),
+    computerName: document.getElementById('computerChoiceName'),
+    playerImage: document.getElementById('playerChoiceImage'),
+    computerImage: document.getElementById('computerChoiceImage'),
+    outcome: document.getElementById('duelOutcome'),
+    reason: document.getElementById('duelReason'),
+    points: document.getElementById('quantumPoints'),
+    rounds: document.getElementById('duelRounds'),
+    gameOver: document.getElementById('gameOver'),
+    finalScore: document.getElementById('finalScore')
+};
 
-// Defining a function to handle all event listeners
-function setUpEventListeners() {
-    // event listener for curtain raiser
-    window.addEventListener("load", function () {
-        // Hide the curtain raiser and show the game content
-        curtainRaiser.style.display = "none";
-        gameContent.style.display = "block";
-    });
-
-    // Event listener to make game rules accessible on smaller devices
-    document.addEventListener('DOMContentLoaded', function () {
-        if (window.innerWidth <= 600) {
-            gameRules.addEventListener('click', function () {
-                rulesList.style.display = (rulesList.style.display === 'block') ? 'none' : 'block';
-            });
-        }
-    });
-
-    // Event listeners to the button elements
-    document.addEventListener("DOMContentLoaded", function () {
-        for (let i = 0; i < buttons.length; i++) {
-            buttons[i].addEventListener("click", function () {
-                playGame(buttons[i].id);
-            });
-        }
-    });
+/* ---------- Game logic (no DOM access) ---------- */
+function pickRandom(list) {
+    return list[Math.floor(Math.random() * list.length)];
 }
 
-setUpEventListeners();
+// Returns 'win', 'lose' or 'tie' from the player's point of view
+function getOutcome(playerPick, computerPick) {
+    if (playerPick === computerPick) return 'tie';
+    return BEATS[playerPick].includes(computerPick) ? 'win' : 'lose';
+}
 
-// Defining the main game functions
-function playGame(choice) {
-    // Ignore clicks from non-game buttons, and clicks after the game has ended
-    if (!CHOICES.includes(choice) || rounds <= 0) {
-        return;
+// Explains the result, e.g. "Photon Paper covers Quantum Rock"
+function getReason(playerPick, computerPick, outcome) {
+    if (outcome === 'tie') {
+        return `Both chose ${CHOICE_NAMES[playerPick]}`;
     }
-
-    // The computer chooses BEFORE it learns the player's current move
-    const computerPick = makeAdaptiveComputerChoice();
-
-    // determine game results
-    const result = determineWinner(choice, computerPick);
-
-    // now remember the player's move for future rounds
-    updatePlayerHistory(choice);
-
-    // update DOM elements with the game result
-    playerChoice.textContent = "Your Choice: " + CHOICE_NAMES[choice];
-    computerChoiceText.textContent = "Opponent's Choice: " + CHOICE_NAMES[computerPick];
-    duelOutcome.textContent = result;
-
-    // update player and computers choice images
-    playerChoiceImage.src = `assets/images/${choice}.jpg`;
-    computerChoiceImage.src = `assets/images/${computerPick}.jpg`;
-
-    // update score rounds
-    if (result === 'You Prevailed!') {
-        score++;
-    } else if (result === 'Quantum Defeat!') {
-        rounds--;
-    }
-
-    quantumPoints.textContent = score;
-    duelRounds.textContent = rounds;
-
-    // check if the game has ended
-    if (rounds === 0) {
-        // short delay so the final round is drawn before the alert appears
-        setTimeout(function () {
-            alert('Awwwwww! Game Over! Try again! Your quantum points are: ' + score);
-            resetGame();
-        }, 100);
-    }
+    const winner = outcome === 'win' ? playerPick : computerPick;
+    const loser = outcome === 'win' ? computerPick : playerPick;
+    return `${CHOICE_NAMES[winner]} ${ACTIONS[winner][loser]} ${CHOICE_NAMES[loser]}`;
 }
 
-// Older moves fade a little each round, so the computer adapts if the player changes strategy
-function updatePlayerHistory(choice) {
-    CHOICES.forEach(function (c) {
-        playerHistory[c] *= 0.8;
-    });
-    playerHistory[choice] += 1;
+function recordPlayerMove(choice) {
+    CHOICES.forEach((c) => { state.history[c] *= HISTORY_DECAY; });
+    state.history[choice] += 1;
 }
 
-// Pick the move the player is most likely to play next
+// The player's most likely next move, or null when there is no history yet
 function predictPlayerMove() {
-    let best = 0;
-    CHOICES.forEach(function (c) {
-        if (playerHistory[c] > best) {
-            best = playerHistory[c];
-        }
-    });
-
-    if (best === 0) {
-        return null; // no history yet
-    }
-
-    const top = CHOICES.filter(function (c) {
-        return playerHistory[c] === best;
-    });
-    return top[Math.floor(Math.random() * top.length)];
+    const best = Math.max(...CHOICES.map((c) => state.history[c]));
+    if (best === 0) return null;
+    return pickRandom(CHOICES.filter((c) => state.history[c] === best));
 }
 
-// Adaptive computer choice. It starts at a 30% chance to counter the predicted
-// move and rises by 5% per point scored, up to a maximum of 70%.
-function makeAdaptiveComputerChoice() {
-    const adaptiveChance = Math.min(0.3 + score * 0.05, 0.7);
+// One of the two choices that beat the given move
+function counterMove(move) {
+    return pickRandom(CHOICES.filter((c) => BEATS[c].includes(move)));
+}
+
+// Difficulty rises with the score; otherwise the computer plays randomly
+function chooseComputerMove() {
+    const counterChance = Math.min(
+        BASE_COUNTER_CHANCE + state.score * COUNTER_CHANCE_PER_POINT,
+        MAX_COUNTER_CHANCE
+    );
     const prediction = predictPlayerMove();
 
-    if (prediction !== null && Math.random() < adaptiveChance) {
+    if (prediction !== null && Math.random() < counterChance) {
         return counterMove(prediction);
     }
-    return CHOICES[Math.floor(Math.random() * CHOICES.length)];
+    return pickRandom(CHOICES);
 }
 
-// Returns one of the two choices that beat the prediction
-function counterMove(prediction) {
-    const counters = CHOICES.filter(function (c) {
-        return BEATS[c].includes(prediction);
-    });
-    return counters[Math.floor(Math.random() * counters.length)];
+/* ---------- Rendering ---------- */
+function renderScoreboard() {
+    el.points.textContent = state.score;
+    el.rounds.textContent = state.rounds;
 }
 
-// defining the outcome of the game
-function determineWinner(playerPick, computerPick) {
-    if (playerPick === computerPick) {
-        duelOutcome.style.color = "yellow";
-        return 'Quantum Stalemate!';
-    }
+function renderRound(playerPick, computerPick, outcome) {
+    el.playerName.textContent = CHOICE_NAMES[playerPick];
+    el.computerName.textContent = CHOICE_NAMES[computerPick];
 
-    if (BEATS[playerPick].includes(computerPick)) {
-        duelOutcome.style.color = "lime";
-        return 'You Prevailed!';
-    }
+    el.playerImage.src = `assets/images/${playerPick}.jpg`;
+    el.playerImage.alt = `Your choice: ${CHOICE_NAMES[playerPick]}`;
+    el.computerImage.src = `assets/images/${computerPick}.jpg`;
+    el.computerImage.alt = `Opponent's choice: ${CHOICE_NAMES[computerPick]}`;
 
-    duelOutcome.style.color = "red";
-    return 'Quantum Defeat!';
+    el.outcome.textContent = OUTCOME_TEXT[outcome];
+    el.outcome.className = `outcome-${outcome}`;
+    el.reason.textContent = getReason(playerPick, computerPick, outcome);
 }
 
-// Resets Game when player runs out of rounds...
+/* ---------- Game flow ---------- */
+function playRound(playerPick) {
+    if (!CHOICES.includes(playerPick) || state.rounds <= 0) return;
+
+    // The computer chooses BEFORE it learns the player's current move
+    const computerPick = chooseComputerMove();
+    const outcome = getOutcome(playerPick, computerPick);
+    recordPlayerMove(playerPick);
+
+    if (outcome === 'win') state.score++;
+    if (outcome === 'lose') state.rounds--;
+
+    renderRound(playerPick, computerPick, outcome);
+    renderScoreboard();
+
+    if (state.rounds === 0) endGame();
+}
+
+function endGame() {
+    el.finalScore.textContent = state.score;
+    el.gameOver.showModal();
+}
+
 function resetGame() {
-    score = 0;
-    rounds = 3;
-    playerHistory = createEmptyHistory();
-    quantumPoints.textContent = score;
-    duelRounds.textContent = rounds;
-    playerChoice.textContent = '';
-    computerChoiceText.textContent = '';
-    duelOutcome.textContent = '';
-    playerChoiceImage.src = 'assets/images/rpsls.png';
-    computerChoiceImage.src = 'assets/images/rpsls.png';
+    state.score = 0;
+    state.rounds = STARTING_ROUNDS;
+    state.history = createEmptyHistory();
+
+    el.playerName.textContent = '—';
+    el.computerName.textContent = '—';
+    el.playerImage.src = PLACEHOLDER_IMAGE;
+    el.playerImage.alt = 'Your choice will appear here';
+    el.computerImage.src = PLACEHOLDER_IMAGE;
+    el.computerImage.alt = "Opponent's choice will appear here";
+    el.outcome.textContent = '';
+    el.outcome.className = '';
+    el.reason.textContent = '';
+    renderScoreboard();
 }
+
+/* ---------- Events ---------- */
+// One listener for all five choice buttons
+el.choices.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-choice]');
+    if (button) playRound(button.dataset.choice);
+});
+
+// Closing the game-over dialog (Play again button or Esc) starts a new game
+el.gameOver.addEventListener('close', resetGame);
+
+function hideCurtain() {
+    el.curtain.hidden = true;
+}
+window.addEventListener('load', hideCurtain);
+setTimeout(hideCurtain, CURTAIN_TIMEOUT_MS);
+
+renderScoreboard();
