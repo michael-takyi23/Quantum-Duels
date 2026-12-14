@@ -81,7 +81,22 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Turn on "reduce motion" in your device settings: the bouncing images and breathing heading stop moving
 - [ ] Text is readable against the background (yellow, aqua and white on dark panels)
 
-## 10. After deploying
+## 10. Sound effects
+- [ ] Nothing plays before the first tap on the page
+- [ ] Each choice you tap plays a short click blip
+- [ ] A win plays three rising notes
+- [ ] A defeat plays two falling notes
+- [ ] A stalemate plays one neutral tone
+- [ ] The third defeat plays the slow game over sound (not the normal defeat sound)
+- [ ] The "Sound: On" button changes to "Sound: Off" and back when tapped
+- [ ] With sound off, nothing plays and the game still works normally
+- [ ] Refresh the page: the sound setting is remembered
+- [ ] Turning sound back on plays a click blip
+- [ ] The sound button has a visible focus outline and works with the keyboard
+- [ ] On iPhone: if nothing plays, check the ring/silent switch is not on silent
+- [ ] Volume is comfortable and not startling on phone speakers and headphones
+
+## 11. After deploying
 - [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
 - [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
 - [ ] Check the repository README matches what the game now does
