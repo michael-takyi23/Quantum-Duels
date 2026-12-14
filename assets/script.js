@@ -74,8 +74,98 @@ const el = {
     points: document.getElementById('quantumPoints'),
     rounds: document.getElementById('duelRounds'),
     gameOver: document.getElementById('gameOver'),
-    finalScore: document.getElementById('finalScore')
+    finalScore: document.getElementById('finalScore'),
+    soundToggle: document.getElementById('soundToggle')
 };
+
+/* ---------- Sound (generated with the Web Audio API, no audio files) ---------- */
+const SOUND_SETTING_KEY = 'quantumDuelsSound';
+const RESULT_SOUND_DELAY = 0.15; // seconds after the click blip
+
+// Each note: [frequency in Hz, start offset in seconds, length in seconds, wave type, volume]
+const SOUNDS = {
+    click: [[440, 0, 0.08, 'square', 0.06]],
+    win: [
+        [523.25, 0, 0.15, 'triangle', 0.15],
+        [659.25, 0.1, 0.15, 'triangle', 0.15],
+        [783.99, 0.2, 0.3, 'triangle', 0.15]
+    ],
+    lose: [
+        [329.63, 0, 0.2, 'sawtooth', 0.08],
+        [261.63, 0.15, 0.3, 'sawtooth', 0.08]
+    ],
+    tie: [[392, 0, 0.25, 'sine', 0.15]],
+    gameOver: [
+        [392, 0, 0.3, 'sawtooth', 0.08],
+        [329.63, 0.2, 0.3, 'sawtooth', 0.08],
+        [261.63, 0.4, 0.3, 'sawtooth', 0.08],
+        [196, 0.6, 0.6, 'sawtooth', 0.08]
+    ]
+};
+
+let audioContext = null;
+let soundOn = loadSoundSetting();
+
+function loadSoundSetting() {
+    try {
+        return localStorage.getItem(SOUND_SETTING_KEY) !== 'off';
+    } catch (error) {
+        return true; // storage blocked: default to sound on
+    }
+}
+
+function saveSoundSetting() {
+    try {
+        localStorage.setItem(SOUND_SETTING_KEY, soundOn ? 'on' : 'off');
+    } catch (error) {
+        // storage blocked: the setting simply won't be remembered
+    }
+}
+
+// Created on the first click, because browsers only allow audio after a user action
+function getAudioContext() {
+    if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioContext = new AudioContextClass();
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+    return audioContext;
+}
+
+function playNote(context, [frequency, offset, length, type, volume], delay) {
+    const start = context.currentTime + delay + offset;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    // Quick fade in and out so the notes don't click or pop
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + length + 0.05);
+}
+
+function playSound(name, delay = 0) {
+    if (!soundOn) return;
+    try {
+        const context = getAudioContext();
+        if (!context) return;
+        SOUNDS[name].forEach((note) => playNote(context, note, delay));
+    } catch (error) {
+        // The game must keep working even if audio fails
+    }
+}
+
+function renderSoundToggle() {
+    el.soundToggle.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+    el.soundToggle.setAttribute('aria-pressed', String(soundOn));
+}
 
 /* ---------- Game logic (no DOM access) ---------- */
 function pickRandom(list) {
@@ -164,6 +254,9 @@ function playRound(playerPick) {
     renderRound(playerPick, computerPick, outcome);
     renderScoreboard();
 
+    playSound('click');
+    playSound(state.rounds === 0 ? 'gameOver' : outcome, RESULT_SOUND_DELAY);
+
     if (state.rounds === 0) endGame();
 }
 
@@ -205,4 +298,12 @@ function hideCurtain() {
 window.addEventListener('load', hideCurtain);
 setTimeout(hideCurtain, CURTAIN_TIMEOUT_MS);
 
+el.soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    saveSoundSetting();
+    renderSoundToggle();
+    playSound('click'); // confirms sound is back on (silent when turned off)
+});
+
 renderScoreboard();
+renderSoundToggle();
