@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quantum Duels RPSLS</title>
+    <meta name="description" content="Rock, Paper, Scissors, Lizard, Spock with a quantum twist. Outsmart an opponent that learns your patterns.">
+    <meta name="theme-color" content="#0E0B1F">
 
     <!-- Font Awesome and Google Fonts -->
     <script src="https://kit.fontawesome.com/95a43c4ec4.js" crossorigin="anonymous" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&family=Roboto+Condensed&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="assets/css/style.css">
 
@@ -24,12 +26,14 @@
 
 <body>
     <div id="curtain-raiser">
-        <div class="curtain"></div>
+        <div class="curtain"><span>Quantum Duels</span></div>
     </div>
 
-    <header>
-        <h1 id="logo">Quantum Duels</h1>
-        <p>Welcome to the battle realm, outsmart your quantum opponent!</p>
+    <header class="topbar">
+        <div class="brand">
+            <h1 id="logo">Quantum Duels</h1>
+            <p class="tagline">Outsmart an opponent that learns your patterns.</p>
+        </div>
         <div class="settings">
             <label for="difficulty">Difficulty</label>
             <select id="difficulty">
@@ -41,63 +45,78 @@
         </div>
     </header>
 
-    <main>
-        <div id="rules-container">
-            <details id="rules">
-                <summary>Game Rules</summary>
-                <p>Quantum Duels follows the rules of Rock, Paper, Scissors, Lizard, Spock with a quantum twist. You have three rounds: each defeat costs one, ties are free, and every win scores a quantum point.</p>
-                <ul>
-                    <li>Quantum Rock crushes Superposition Scissors and Entangled Lizard</li>
-                    <li>Photon Paper covers Quantum Rock and disproves Spock Wave-Function</li>
-                    <li>Superposition Scissors cuts Photon Paper and decapitates Entangled Lizard</li>
-                    <li>Entangled Lizard eats Photon Paper and poisons Spock Wave-Function</li>
-                    <li>Spock Wave-Function smashes Superposition Scissors and vaporizes Quantum Rock</li>
-                </ul>
-            </details>
-        </div>
-
-        <section id="container">
-            <div class="quantum-choices">
-                <h2>Quantum Choices</h2>
-                <div id="choices">
-                    <button type="button" data-choice="quantumRock">Quantum Rock <i class="fa-solid fa-hand-back-fist" aria-hidden="true"></i></button>
-                    <button type="button" data-choice="photonPaper">Photon Paper <i class="fa-regular fa-hand" aria-hidden="true"></i></button>
-                    <button type="button" data-choice="superpositionScissors">Superposition Scissors <i class="fa-solid fa-hand-scissors" aria-hidden="true"></i></button>
-                    <button type="button" data-choice="entangledLizard">Entangled Lizard <i class="fa-regular fa-hand-lizard" aria-hidden="true"></i></button>
-                    <button type="button" data-choice="spockWaveFunction">Spock Wave-Function <i class="fa-solid fa-hand-spock" aria-hidden="true"></i></button>
-                </div>
-            </div>
-
-            <div id="duel-results" aria-live="polite">
-                <div class="choice-display">
-                    <h3>Your Quantum Choice</h3>
-                    <p id="playerChoiceName">—</p>
+    <main class="stage">
+        <!-- Duel arena -->
+        <section class="arena" id="duel-results" aria-label="Duel" aria-live="polite">
+            <div class="fighter fighter-you">
+                <h2 class="fighter-label">You</h2>
+                <div class="fighter-frame">
                     <img id="playerChoiceImage" src="assets/images/rpsls.png" alt="Your choice will appear here">
                 </div>
-                <div class="choice-display">
-                    <h3>Opponent's Quantum State</h3>
-                    <p id="computerChoiceName">—</p>
+                <p id="playerChoiceName" class="fighter-pick">—</p>
+            </div>
+
+            <div class="verdict">
+                <span class="vs" aria-hidden="true">vs</span>
+                <p id="duelOutcome"></p>
+                <p id="duelReason"></p>
+            </div>
+
+            <div class="fighter fighter-rival">
+                <h2 class="fighter-label">Opponent</h2>
+                <div class="fighter-frame">
                     <img id="computerChoiceImage" src="assets/images/rpsls.png" alt="Opponent's choice will appear here">
                 </div>
+                <p id="computerChoiceName" class="fighter-pick">—</p>
             </div>
         </section>
-    </main>
 
-    <!-- Quantum Scoreboard -->
-    <footer id="quantum-scoreboard">
-        <div class="quantum-scoreboard" aria-live="polite">
-            <p><strong>Duel Outcome:</strong> <span id="duelOutcome"></span></p>
-            <p id="duelReason"></p>
-            <p><strong>Quantum Points:</strong> <span id="quantumPoints">0</span></p>
-            <p><strong>Best Score:</strong> <span id="bestScore">0</span></p>
-            <p><strong>Rounds Remaining:</strong> <span id="duelRounds">3</span></p>
-        </div>
-    </footer>
+        <!-- Moves -->
+        <section class="moves" id="container" aria-labelledby="moves-title">
+            <h2 id="moves-title">Choose your move</h2>
+            <div id="choices">
+                <button type="button" data-choice="quantumRock"><i class="fa-solid fa-hand-back-fist" aria-hidden="true"></i><span>Quantum Rock</span></button>
+                <button type="button" data-choice="photonPaper"><i class="fa-regular fa-hand" aria-hidden="true"></i><span>Photon Paper</span></button>
+                <button type="button" data-choice="superpositionScissors"><i class="fa-solid fa-hand-scissors" aria-hidden="true"></i><span>Superposition Scissors</span></button>
+                <button type="button" data-choice="entangledLizard"><i class="fa-regular fa-hand-lizard" aria-hidden="true"></i><span>Entangled Lizard</span></button>
+                <button type="button" data-choice="spockWaveFunction"><i class="fa-solid fa-hand-spock" aria-hidden="true"></i><span>Spock Wave-Function</span></button>
+            </div>
+        </section>
+
+        <!-- Scoreboard -->
+        <section class="scoreboard" id="quantum-scoreboard" aria-label="Scoreboard" aria-live="polite">
+            <div class="stat">
+                <span class="stat-value" id="quantumPoints">0</span>
+                <span class="stat-label">Points</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="bestScore">0</span>
+                <span class="stat-label">Best</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="duelRounds">3</span>
+                <span class="stat-label">Rounds left</span>
+            </div>
+        </section>
+
+        <!-- Rules -->
+        <details id="rules">
+            <summary>How to play</summary>
+            <p>Each move beats two others and loses to two. A win scores a point, a defeat costs a round, and a stalemate is free. The duel ends after three defeats.</p>
+            <ul>
+                <li><strong>Quantum Rock</strong> crushes Superposition Scissors and Entangled Lizard</li>
+                <li><strong>Photon Paper</strong> covers Quantum Rock and disproves Spock Wave-Function</li>
+                <li><strong>Superposition Scissors</strong> cuts Photon Paper and decapitates Entangled Lizard</li>
+                <li><strong>Entangled Lizard</strong> eats Photon Paper and poisons Spock Wave-Function</li>
+                <li><strong>Spock Wave-Function</strong> smashes Superposition Scissors and vaporizes Quantum Rock</li>
+            </ul>
+        </details>
+    </main>
 
     <!-- Game over -->
     <dialog id="gameOver">
-        <h2>Game Over!</h2>
-        <p>Your quantum points: <strong id="finalScore">0</strong></p>
+        <h2>Duel over</h2>
+        <p class="final">You scored <strong id="finalScore">0</strong> points</p>
         <p id="newBest" hidden>New best score!</p>
         <form method="dialog">
             <button autofocus>Play again</button>

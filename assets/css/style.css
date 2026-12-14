@@ -1,288 +1,435 @@
+/* =========================================================
+   Quantum Duels – arena design
+   Two sides, two colours: cyan is you, magenta is the opponent.
+   ========================================================= */
+
 :root {
-    --yellow: yellow;
-    --aqua: aqua;
-    --red: red;
-    --panel: rgba(0, 0, 0, 0.4);
-    --button-hover: #357ab7;
-    --button-active: #2a5a8f;
+    --void: #0E0B1F;        /* page background */
+    --panel: #18132F;       /* raised surfaces */
+    --panel-hi: #221B42;    /* hover / pressed surfaces */
+    --line: #322A5C;        /* hairlines and borders */
+    --text: #ECE9FF;
+    --muted: #A39CCF;
+    --you: #4FE3F0;         /* player side */
+    --rival: #FF5CC8;       /* opponent side */
+    --win: #5CF29A;
+    --lose: #FF6B6B;
+    --tie: #FFD45C;
+
+    --display: 'Unbounded', system-ui, sans-serif;
+    --body: 'Manrope', system-ui, sans-serif;
+
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --gutter: clamp(16px, 4vw, 32px);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    color-scheme: dark;
 }
 
 body {
-    font-family: 'Lato', sans-serif;
     margin: 0;
-    padding: 0;
-    background-image: url('../images/background-image.png');
-    background-repeat: no-repeat;
+    min-height: 100vh;
+    font-family: var(--body);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--text);
+    background-color: var(--void);
+    /* Faint dot lattice, with a cyan glow on the player's side and magenta on the opponent's */
+    background-image:
+        radial-gradient(circle at 15% 20%, rgba(79, 227, 240, 0.10), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(255, 92, 200, 0.10), transparent 40%),
+        radial-gradient(rgba(236, 233, 255, 0.06) 1px, transparent 1px);
+    background-size: auto, auto, 22px 22px;
     background-attachment: fixed;
-    background-size: cover;
-    background-position: center;
 }
 
-strong {
-    color: var(--yellow);
+img {
+    display: block;
+    max-width: 100%;
+}
+
+button,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid var(--tie);
+    outline-offset: 3px;
 }
 
 /* ---------- Intro curtain ---------- */
 #curtain-raiser {
     position: fixed;
     inset: 0;
-    background-color: var(--yellow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: var(--void);
 }
 
 #curtain-raiser[hidden] {
     display: none;
 }
 
-.curtain {
-    width: 100%;
-    height: 100%;
-    background-color: #3498db;
-    animation: fade-in-out 3s ease-in-out infinite;
+.curtain span {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 6vw, 2.6rem);
+    background: linear-gradient(90deg, var(--you), var(--rival));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: pulse 1.6s ease-in-out infinite;
 }
 
-/* ---------- Header ---------- */
-header {
-    text-align: center;
-    margin-bottom: 20px;
-    background-color: black;
+/* ---------- Top bar ---------- */
+.topbar {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 24px var(--gutter) 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
 
 #logo {
-    font-family: 'Roboto Condensed', sans-serif;
-    color: var(--yellow);
-    font-size: 40px;
-    letter-spacing: 2px;
-    margin: 20px auto;
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--you), var(--rival));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
-header p {
-    color: var(--aqua);
-    font-size: 15px;
-    letter-spacing: 1px;
+.tagline {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
 }
 
 .settings {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
     align-items: center;
     gap: 10px;
-    padding: 0 10px 15px;
 }
 
 .settings label {
-    color: var(--aqua);
-    font-size: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+#difficulty,
+#soundToggle {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background-color: var(--panel);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
 }
 
 #difficulty {
-    padding: 6px 12px;
-    background-color: black;
-    color: var(--aqua);
-    border: 2px solid var(--aqua);
-    border-radius: 20px;
-    font-size: 1rem;
-    cursor: pointer;
+    appearance: none;
+    padding-right: 36px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
 }
 
-#difficulty:focus-visible {
-    outline: 3px solid var(--yellow);
-    outline-offset: 2px;
-}
-
-#soundToggle {
-    padding: 6px 16px;
-    background-color: transparent;
-    color: var(--aqua);
-    border: 2px solid var(--aqua);
-    border-radius: 20px;
-    font-size: 1rem;
-    cursor: pointer;
+#difficulty:hover,
+#soundToggle:hover {
+    border-color: var(--muted);
 }
 
 #soundToggle[aria-pressed="true"] {
-    background-color: var(--aqua);
-    color: black;
+    border-color: var(--you);
+    color: var(--you);
 }
 
-#soundToggle:focus-visible {
-    outline: 3px solid var(--yellow);
-    outline-offset: 2px;
+/* ---------- Stage ---------- */
+.stage {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px var(--gutter) 48px;
+    display: grid;
+    gap: 20px;
 }
 
-/* ---------- Rules ---------- */
-#rules-container,
-#container {
-    max-width: 700px;
-    margin: 0 auto 20px;
-    background-color: var(--panel);
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+/* ---------- Arena: the centrepiece ---------- */
+.arena {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: clamp(12px, 3vw, 32px);
+    padding: clamp(20px, 4vw, 40px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, var(--panel), rgba(24, 19, 47, 0.6));
 }
 
-#rules-container {
-    padding-bottom: 1em;
-}
-
-#container {
-    padding: 15px;
-}
-
-#rules {
-    background-color: var(--aqua);
-    border-radius: 5px;
-    color: #000;
-    letter-spacing: 1px;
-}
-
-#rules summary {
-    font-size: 25px;
-    font-weight: bold;
+.fighter {
     text-align: center;
-    color: var(--red);
-    cursor: pointer;
-    padding: 10px;
+    min-width: 0;
 }
 
-#rules p,
-#rules ul {
-    margin: 10px;
-}
-
-/* ---------- Choices ---------- */
-.quantum-choices,
-#duel-results {
-    border-bottom: 1px solid #e7e7e7;
-    padding-bottom: 20px;
-    margin-bottom: 20px;
-}
-
-.quantum-choices h2 {
-    color: var(--yellow);
-    font-size: 30px;
+.fighter-label {
+    margin: 0 0 12px;
+    font-family: var(--display);
     font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.fighter-you .fighter-label { color: var(--you); }
+.fighter-rival .fighter-label { color: var(--rival); }
+
+.fighter-frame {
+    width: min(100%, 240px);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    background: var(--void);
+    border: 2px solid currentColor;
+}
+
+.fighter-you .fighter-frame {
+    color: var(--you);
+    box-shadow: 0 0 40px -12px var(--you);
+}
+
+.fighter-rival .fighter-frame {
+    color: var(--rival);
+    box-shadow: 0 0 40px -12px var(--rival);
+}
+
+.fighter-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: calc(var(--radius-lg) - 6px);
+}
+
+.fighter-pick {
+    margin: 12px 0 0;
+    font-weight: 700;
+    font-size: 1.05rem;
+    min-height: 1.6em;
+}
+
+.verdict {
+    align-self: center;
+    width: clamp(120px, 22vw, 220px);
     text-align: center;
-    margin-bottom: 25px;
-    animation: breathe 2s infinite;
 }
 
-#choices {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
+.vs {
+    display: block;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    line-height: 1;
+    background: linear-gradient(90deg, var(--you), var(--rival));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
-#choices button {
-    width: min(100%, 420px);
-    padding: 10px 15px;
-    background-color: var(--aqua);
-    color: black;
-    border: none;
-    border-radius: 5px;
-    font-size: 1.2rem;
-    letter-spacing: 1px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-}
-
-#choices button i {
-    color: #f20232;
-    font-size: 20px;
-}
-
-#choices button:hover {
-    background-color: var(--button-hover);
-}
-
-#choices button:active {
-    background-color: var(--button-active);
-}
-
-#choices button:focus-visible {
-    outline: 3px solid var(--yellow);
-    outline-offset: 2px;
-}
-
-/* ---------- Results ---------- */
-#duel-results {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    margin-top: 20px;
-}
-
-.choice-display {
-    flex-basis: 40%;
-    text-align: center;
-    margin-bottom: 10px;
-    color: var(--yellow);
-}
-
-.choice-display img {
-    width: 250px;
-    max-width: 100%;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    margin: 10px 0;
-    animation: bounce 0.8s infinite;
-}
-
-/* ---------- Scoreboard ---------- */
-#quantum-scoreboard {
-    position: sticky;
-    bottom: 0;
-    z-index: 100;
-    background-color: black;
-    padding-top: 1em;
-}
-
-.quantum-scoreboard {
-    text-align: center;
-    color: #e7e7e7;
-}
-
-.quantum-scoreboard p {
-    font-size: 20px;
-    margin: 0 0 10px;
+#duelOutcome {
+    margin: 14px 0 6px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+    min-height: 1.4em;
 }
 
 #duelReason {
-    min-height: 1.4em;
-    font-style: italic;
-    color: var(--aqua);
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    min-height: 2.8em;
 }
 
-.outcome-win  { color: lime; }
-.outcome-lose { color: var(--red); }
-.outcome-tie  { color: var(--yellow); }
+.outcome-win  { color: var(--win); }
+.outcome-lose { color: var(--lose); }
+.outcome-tie  { color: var(--tie); }
+
+/* ---------- Scoreboard ---------- */
+.scoreboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    overflow: hidden;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 14px 8px;
+}
+
+.stat + .stat {
+    border-left: 1px solid var(--line);
+}
+
+.stat-value {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* ---------- Moves ---------- */
+.moves h2 {
+    margin: 4px 0 12px;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 1rem;
+    color: var(--muted);
+    text-align: center;
+}
+
+#choices {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+}
+
+#choices button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 116px;
+    padding: 16px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+#choices button i {
+    font-size: 1.9rem;
+    color: var(--you);
+}
+
+@media (hover: hover) {
+    #choices button:hover {
+        border-color: var(--you);
+        background: var(--panel-hi);
+        box-shadow: 0 0 24px -10px var(--you);
+    }
+}
+
+#choices button:active {
+    transform: scale(0.97);
+}
+
+/* ---------- Rules ---------- */
+#rules {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+}
+
+#rules summary {
+    padding: 16px 20px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style-position: inside;
+}
+
+#rules p {
+    margin: 0 20px 12px;
+    color: var(--muted);
+    max-width: 70ch;
+}
+
+#rules ul {
+    margin: 0;
+    padding: 0 20px 20px 40px;
+    display: grid;
+    gap: 6px;
+}
+
+#rules strong {
+    color: var(--you);
+}
 
 /* ---------- Game-over dialog ---------- */
 #gameOver {
-    border: 3px solid var(--aqua);
-    border-radius: 10px;
-    background: black;
-    color: #e7e7e7;
+    width: min(92vw, 380px);
+    padding: 32px 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    color: var(--text);
     text-align: center;
-    padding: 20px 30px;
+    box-shadow: 0 0 60px -20px var(--rival);
 }
 
 #gameOver::backdrop {
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(14, 11, 31, 0.75);
+    backdrop-filter: blur(4px);
 }
 
 #gameOver h2 {
-    color: var(--red);
+    margin: 0 0 8px;
+    font-family: var(--display);
+    font-size: 1.6rem;
+}
+
+#gameOver .final {
+    margin: 0;
+    color: var(--muted);
+}
+
+#finalScore {
+    color: var(--text);
+    font-family: var(--display);
 }
 
 #newBest {
-    color: lime;
-    font-weight: bold;
-    font-size: 1.2rem;
+    margin: 12px 0 0;
+    color: var(--win);
+    font-weight: 700;
 }
 
 #newBest[hidden] {
@@ -290,57 +437,105 @@ header p {
 }
 
 #gameOver button {
-    background-color: var(--aqua);
-    border: none;
-    border-radius: 5px;
-    padding: 10px 20px;
-    font-size: 1.1rem;
+    margin-top: 24px;
+    height: 48px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--you), var(--rival));
+    color: var(--void);
+    font-weight: 700;
     cursor: pointer;
 }
 
-/* ---------- Animations ---------- */
-@keyframes fade-in-out {
-    0%, 100% { opacity: 0; }
+/* ---------- Motion ---------- */
+@keyframes pulse {
+    0%, 100% { opacity: 0.35; }
     50%      { opacity: 1; }
 }
 
-@keyframes breathe {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.4); }
-}
-
-@keyframes bounce {
-    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-    40% { transform: translateY(-10px); }
-    60% { transform: translateY(-5px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .curtain,
-    .quantum-choices h2,
-    .choice-display img {
-        animation: none;
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
     }
 }
 
-/* ---------- Small screens ---------- */
-@media (max-width: 600px) {
-    #rules-container,
-    #container {
-        width: auto;
-        margin-left: 10px;
-        margin-right: 10px;
+/* ---------- Tablet ---------- */
+@media (max-width: 760px) {
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    /* Five moves as 3 + 2 */
+    #choices {
+        grid-template-columns: repeat(6, 1fr);
     }
 
     #choices button {
-        font-size: 1em;
+        grid-column: span 2;
     }
 
-    .choice-display {
-        flex-basis: 100%;
+    #choices button:nth-child(4),
+    #choices button:nth-child(5) {
+        grid-column: span 3;
+    }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 520px) {
+    .arena {
+        padding: 18px 12px;
+        gap: 8px;
     }
 
-    .choice-display img {
-        width: 200px;
+    .fighter-label {
+        font-size: 0.8rem;
+        margin-bottom: 8px;
+    }
+
+    .fighter-frame {
+        padding: 4px;
+        border-radius: var(--radius-md);
+    }
+
+    .fighter-frame img {
+        border-radius: calc(var(--radius-md) - 4px);
+    }
+
+    .fighter-pick {
+        font-size: 0.85rem;
+    }
+
+    .verdict {
+        width: 92px;
+    }
+
+    #duelReason {
+        font-size: 0.8rem;
+    }
+
+    #choices {
+        gap: 8px;
+    }
+
+    #choices button {
+        min-height: 96px;
+        font-size: 0.82rem;
+    }
+
+    #choices button i {
+        font-size: 1.6rem;
+    }
+
+    .settings {
+        width: 100%;
+    }
+
+    .settings label {
+        margin-right: -2px;
     }
 }

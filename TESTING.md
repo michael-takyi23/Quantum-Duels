@@ -75,7 +75,7 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Browsers: Chrome, Firefox, Safari, Edge (latest versions)
 
 ## 9. Accessibility
-- [ ] Tab through the page: every button shows a visible yellow focus outline
+- [ ] Tab through the page: every button and the difficulty menu show a visible focus outline
 - [ ] The game can be played with the keyboard only (Tab + Enter)
 - [ ] With a screen reader (VoiceOver or TalkBack), results and scores are announced after each round
 - [ ] Turn on "reduce motion" in your device settings: the bouncing images and breathing heading stop moving
