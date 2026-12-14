@@ -54,6 +54,12 @@ The goal of the site is to provide the user with an interactive classic online g
 
 - After every round the scoreboard explains the result in the words of the rules, for example "Photon Paper covers Quantum Rock" or "Entangled Lizard poisons Spock Wave-Function". For a stalemate it shows which choice both players picked.
 
+### Sound effects
+
+- Every choice plays a short click sound, and the result plays its own sound: rising notes for a win, falling notes for a defeat, a single tone for a stalemate and a slow falling melody for game over.
+- The sounds are generated in the browser with the Web Audio API, so the site needs no audio files.
+- A "Sound: On / Off" button in the header lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
+
 ### The ability to play against the computer
 
 - The game has been programmed for versus computer only (quantum opponent). The computer uses prediction to make a counter move against the user's choices (quantum choices). See "How the quantum opponent works" below.
@@ -91,10 +97,6 @@ Balsamiq was used to create the wireframes during the design process.
 
 ## Features Left to Implement
 
-### Add sound effects
-
-- For each button (quantum choices) when clicked on. This will bring some liveliness to the game.
-
 ### Implement a multiplayer mode for online battles
 
 - This will enable the game to be more interactive and fun for users to be able to play with other users and not only against the quantum opponent (computer). This will need a server that decides the results, and a "commit then reveal" step so that neither player can see the other's choice first.
@@ -107,7 +109,7 @@ Balsamiq was used to create the wireframes during the design process.
 
 - HTML
 - CSS
-- JAVASCRIPT
+- JAVASCRIPT (including the Web Audio API for sound effects)
 - GITHUB
 - CODEANYWHERE
 
