@@ -13,6 +13,7 @@ The goal of the site is to provide the user with an interactive classic online g
 - Pick one of the five quantum choices: Quantum Rock, Photon Paper, Superposition Scissors, Entangled Lizard or Spock Wave-Function.
 - Each choice beats two others and loses to two others (see the Game Rules panel on the page).
 - You win a quantum point when you prevail, you lose one round when you are defeated, and a stalemate costs nothing.
+- Wins in a row build your streak. A defeat resets it.
 - The game ends after three defeats. See how many quantum points you can score before then.
 
 ## UX Design
@@ -26,6 +27,7 @@ The goal of the site is to provide the user with an interactive classic online g
 - I want to be able to easily interact with the game choices when I click on the choices available.
 - I want to be able to see my score and progress during the gameplay.
 - I want to understand why I won or lost each round.
+- I want to see how many rounds I have won in a row.
 - I want to be able to play the game again when I run out of rounds and the game ends.
 
 **All users want to be able to access, interact and comfortably view the game on mobile devices**
@@ -69,9 +71,27 @@ The goal of the site is to provide the user with an interactive classic online g
 
 ### Sound effects
 
-- Every choice plays a short click sound, and the result plays its own sound: rising notes for a win, falling notes for a defeat, a single tone for a stalemate and a slow falling melody for game over.
+The sounds are designed around the game's quantum theme. Each one is named after the idea it represents:
+
+| Moment | Sound | What it sounds like |
+| --- | --- | --- |
+| Choosing a move | Measurement | A short glassy ping that drops in pitch, like a state being observed |
+| Win | Constructive interference | Two tones slide together into one, then a shimmering, dreamy chord rings out |
+| Defeat | Decoherence | A wobbling, out-of-tune pair of tones that sinks and falls apart |
+| Stalemate | Superposition | Two pure tones held together, gently beating against each other |
+| Game over | Wave function collapse | A cluster of tones that all fall into one deep, low drone |
+
+- Every sound has a soft echo, so it rings out as if in empty space.
+- Twin oscillators tuned slightly apart make the tones "beat" like interfering waves.
+- On a win streak, the win sound rises a step higher with every extra win in a row, like an electron climbing energy levels.
 - The sounds are generated in the browser with the Web Audio API, so the site needs no audio files.
 - A "Sound: On / Off" button in the header lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
+
+### Win streak
+
+- The scoreboard shows the current streak: wins in a row. A stalemate keeps the streak going, and a defeat resets it to 0.
+- From 3 wins in a row, the streak number lights up in the player's colour.
+- The game over dialog shows the longest streak of that game.
 
 ### The ability to play against the computer
 

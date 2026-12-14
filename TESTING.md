@@ -83,18 +83,20 @@ Play until you have seen each result (you can test faster by repeating one move)
 
 ## 10. Sound effects
 - [ ] Nothing plays before the first tap on the page
-- [ ] Each choice you tap plays a short click blip
-- [ ] A win plays three rising notes
-- [ ] A defeat plays two falling notes
-- [ ] A stalemate plays one neutral tone
-- [ ] The third defeat plays the slow game over sound (not the normal defeat sound)
+- [ ] Each choice you tap plays a short glassy "measurement" ping
+- [ ] A win plays two tones sliding together, then a shimmering chord
+- [ ] A defeat plays a wobbling pair of tones that sinks
+- [ ] A stalemate plays two calm tones held together
+- [ ] The third defeat plays the long "collapse" sound ending in a low drone (not the normal defeat sound)
+- [ ] Each sound has a soft echo and does not cut off sharply
+- [ ] On a win streak, each extra win sounds a step higher (it stops rising after 7 wins in a row)
 - [ ] The "Sound: On" button changes to "Sound: Off" and back when tapped
 - [ ] With sound off, nothing plays and the game still works normally
 - [ ] Refresh the page: the sound setting is remembered
-- [ ] Turning sound back on plays a click blip
+- [ ] Turning sound back on plays the ping
 - [ ] The sound button has a visible focus outline and works with the keyboard
 - [ ] On iPhone: if nothing plays, check the ring/silent switch is not on silent
-- [ ] Volume is comfortable and not startling on phone speakers and headphones
+- [ ] Volume is comfortable and not startling on phone speakers and headphones (the game over drone is the loudest sound)
 
 ## 11. Difficulty levels
 - [ ] The Difficulty menu in the header shows Easy, Normal and Hard, with Normal selected on the first visit
@@ -117,7 +119,17 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Clear the site data in the browser: Best Score goes back to 0
 - [ ] Open the game on a second device or browser: the best score is not shared (it is saved per device)
 
-## 13. After deploying
+## 13. Win streak
+- [ ] Streak shows 0 at the start of a game
+- [ ] Each win adds 1 to Streak
+- [ ] A stalemate does not change Streak
+- [ ] A defeat resets Streak to 0
+- [ ] At 3 wins in a row the streak number lights up, and it goes back to normal after a defeat
+- [ ] The Game Over dialog shows "Longest streak" for that game (not the streak at the end)
+- [ ] "Play again" and changing the difficulty reset Streak to 0
+- [ ] On a 320px-wide phone, all four scoreboard labels fit on one line
+
+## 14. After deploying
 - [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
 - [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
 - [ ] Check the repository README matches what the game now does

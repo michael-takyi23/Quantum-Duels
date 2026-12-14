@@ -12,6 +12,7 @@ const DIFFICULTIES = {
 const DEFAULT_DIFFICULTY = 'normal';
 const DIFFICULTY_KEY = 'quantumDuelsDifficulty';
 const BEST_SCORES_KEY = 'quantumDuelsBest';
+const HOT_STREAK = 3;                 // streak length that lights up the counter
 const HISTORY_DECAY = 0.8;            // older moves fade so the computer adapts
 const PLACEHOLDER_IMAGE = 'assets/images/rpsls.png';
 const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
@@ -67,7 +68,9 @@ const state = {
     rounds: STARTING_ROUNDS,
     history: createEmptyHistory(),
     difficulty: DEFAULT_DIFFICULTY,
-    beatBest: false // true once this game has beaten the saved best score
+    beatBest: false, // true once this game has beaten the saved best score
+    streak: 0,       // wins in a row (a stalemate keeps it, a defeat resets it)
+    longestStreak: 0 // longest streak in the current game
 };
 
 /* ---------- DOM ---------- */
@@ -87,7 +90,9 @@ const el = {
     soundToggle: document.getElementById('soundToggle'),
     difficulty: document.getElementById('difficulty'),
     bestScore: document.getElementById('bestScore'),
-    newBest: document.getElementById('newBest')
+    newBest: document.getElementById('newBest'),
+    streak: document.getElementById('winStreak'),
+    finalStreak: document.getElementById('finalStreak')
 };
 
 /* ---------- Saved settings (optional: the game works without storage) ---------- */
@@ -127,31 +132,51 @@ function loadDifficulty() {
 let bestScores = loadBestScores();
 
 /* ---------- Sound (generated with the Web Audio API, no audio files) ---------- */
+// The sounds follow the quantum theme:
+//   click     – "measurement": a glassy ping that drops as the state is observed
+//   win       – "constructive interference": two tones slide into one, then a shimmering chord
+//   lose      – "decoherence": a detuned, wobbling pair that sinks and falls apart
+//   tie       – "superposition": two pure tones held together, gently beating
+//   gameOver  – "wave function collapse": a cluster of tones that all fall into one low drone
+// Every sound passes through a soft echo so it rings out like it's in empty space.
 const SOUND_SETTING_KEY = 'quantumDuelsSound';
-const RESULT_SOUND_DELAY = 0.15; // seconds after the click blip
+const RESULT_SOUND_DELAY = 0.12; // seconds after the click
+const STREAK_STEP = 2;           // semitones the win sound rises per extra win in a row
+const MAX_STREAK_STEPS = 6;
 
-// Each note: [frequency in Hz, start offset in seconds, length in seconds, wave type, volume]
+// Each note: f = start frequency (Hz), to = frequency it glides to, at = start offset (s),
+// len = length (s), type = wave, vol = volume, atk = fade-in (s),
+// detune = cents between twin oscillators (creates beating), echo = amount sent to the echo
 const SOUNDS = {
-    click: [[440, 0, 0.08, 'square', 0.06]],
+    click: [
+        { f: 2093, to: 1046.5, len: 0.09, vol: 0.05, echo: 0.15 }
+    ],
     win: [
-        [523.25, 0, 0.15, 'triangle', 0.15],
-        [659.25, 0.1, 0.15, 'triangle', 0.15],
-        [783.99, 0.2, 0.3, 'triangle', 0.15]
+        { f: 493.88, to: 523.25, len: 0.3, vol: 0.05 },
+        { f: 554.37, to: 523.25, len: 0.3, vol: 0.05 },
+        { f: 523.25, at: 0.22, len: 0.8, vol: 0.06, detune: 6 },
+        { f: 659.25, at: 0.29, len: 0.8, vol: 0.05, detune: 6 },
+        { f: 739.99, at: 0.36, len: 0.8, vol: 0.045, detune: 6 },
+        { f: 987.77, at: 0.43, len: 1.0, vol: 0.04, detune: 6, type: 'triangle' }
     ],
     lose: [
-        [329.63, 0, 0.2, 'sawtooth', 0.08],
-        [261.63, 0.15, 0.3, 'sawtooth', 0.08]
+        { f: 392, to: 196, len: 0.75, vol: 0.07, detune: 30 },
+        { f: 293.66, to: 146.83, at: 0.05, len: 0.75, vol: 0.045, detune: 30, type: 'triangle' }
     ],
-    tie: [[392, 0, 0.25, 'sine', 0.15]],
+    tie: [
+        { f: 392, len: 1.0, vol: 0.05, detune: 4, atk: 0.18 },
+        { f: 587.33, len: 1.0, vol: 0.04, detune: 4, atk: 0.18 }
+    ],
     gameOver: [
-        [392, 0, 0.3, 'sawtooth', 0.08],
-        [329.63, 0.2, 0.3, 'sawtooth', 0.08],
-        [261.63, 0.4, 0.3, 'sawtooth', 0.08],
-        [196, 0.6, 0.6, 'sawtooth', 0.08]
+        { f: 523.25, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
+        { f: 587.33, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
+        { f: 659.25, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
+        { f: 739.99, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
+        { f: 65.41, at: 1.35, len: 1.8, vol: 0.07, atk: 0.25, echo: 0.4 }
     ]
 };
 
-let audioContext = null;
+let audio = null; // { context, master, echo } once created
 let soundOn = loadSoundSetting();
 
 function loadSoundSetting() {
@@ -163,43 +188,85 @@ function saveSoundSetting() {
 }
 
 // Created on the first click, because browsers only allow audio after a user action
-function getAudioContext() {
-    if (!audioContext) {
+function getAudio() {
+    if (!audio) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return null;
-        audioContext = new AudioContextClass();
+        const context = new AudioContextClass();
+
+        const master = context.createGain();
+        master.gain.value = 0.9;
+        master.connect(context.destination);
+
+        // Echo: delay -> darkening filter -> feedback back into the delay
+        const echo = context.createGain();
+        const delayLine = context.createDelay(1);
+        const tone = context.createBiquadFilter();
+        const feedback = context.createGain();
+        delayLine.delayTime.value = 0.23;
+        tone.type = 'lowpass';
+        tone.frequency.value = 2200;
+        feedback.gain.value = 0.35;
+        echo.connect(delayLine);
+        delayLine.connect(tone);
+        tone.connect(feedback);
+        feedback.connect(delayLine);
+        tone.connect(master);
+
+        audio = { context, master, echo };
     }
-    if (audioContext.state === 'suspended') audioContext.resume();
-    return audioContext;
+    if (audio.context.state === 'suspended') audio.context.resume();
+    return audio;
 }
 
-function playNote(context, [frequency, offset, length, type, volume], delay) {
-    const start = context.currentTime + delay + offset;
-    const oscillator = context.createOscillator();
+function playNote({ context, master, echo }, note, delay, pitch) {
+    const {
+        f, to = null, at = 0, len, type = 'sine', vol, atk = 0.01, detune = 0, echo: send = 0.3
+    } = note;
+    const start = context.currentTime + delay + at;
+    const end = start + len;
+
+    // Envelope: fade in, then fade out so nothing clicks or pops
     const gain = context.createGain();
-
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, start);
-    // Quick fade in and out so the notes don't click or pop
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    gain.gain.exponentialRampToValueAtTime(vol, start + atk);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    gain.connect(master);
 
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(start);
-    oscillator.stop(start + length + 0.05);
+    const echoSend = context.createGain();
+    echoSend.gain.value = send;
+    gain.connect(echoSend);
+    echoSend.connect(echo);
+
+    // Twin oscillators pulled slightly apart make the tones beat like interfering waves
+    const twins = detune ? [-detune / 2, detune / 2] : [0];
+    twins.forEach((cents) => {
+        const oscillator = context.createOscillator();
+        oscillator.type = type;
+        oscillator.detune.value = cents;
+        oscillator.frequency.setValueAtTime(f * pitch, start);
+        if (to) oscillator.frequency.exponentialRampToValueAtTime(to * pitch, start + len * 0.85);
+        oscillator.connect(gain);
+        oscillator.start(start);
+        oscillator.stop(end + 0.05);
+    });
 }
 
-function playSound(name, delay = 0) {
+function playSound(name, delay = 0, pitch = 1) {
     if (!soundOn) return;
     try {
-        const context = getAudioContext();
-        if (!context) return;
-        SOUNDS[name].forEach((note) => playNote(context, note, delay));
+        const engine = getAudio();
+        if (!engine) return;
+        SOUNDS[name].forEach((note) => playNote(engine, note, delay, pitch));
     } catch (error) {
         // The game must keep working even if audio fails
     }
+}
+
+// Each extra win in a row raises the win sound, like climbing energy levels
+function streakPitch(streak) {
+    const steps = Math.min(Math.max(streak - 1, 0), MAX_STREAK_STEPS);
+    return 2 ** ((steps * STREAK_STEP) / 12);
 }
 
 function renderSoundToggle() {
@@ -262,6 +329,8 @@ function renderScoreboard() {
     el.points.textContent = state.score;
     el.rounds.textContent = state.rounds;
     el.bestScore.textContent = bestScores[state.difficulty];
+    el.streak.textContent = state.streak;
+    el.streak.parentElement.classList.toggle('is-hot', state.streak >= HOT_STREAK);
 }
 
 function renderRound(playerPick, computerPick, outcome) {
@@ -289,6 +358,8 @@ function playRound(playerPick) {
 
     if (outcome === 'win') {
         state.score++;
+        state.streak++;
+        state.longestStreak = Math.max(state.longestStreak, state.streak);
         // Saved straight away, so a refresh mid-game never loses a best score
         if (state.score > bestScores[state.difficulty]) {
             bestScores[state.difficulty] = state.score;
@@ -296,19 +367,27 @@ function playRound(playerPick) {
             writeStorage(BEST_SCORES_KEY, JSON.stringify(bestScores));
         }
     }
-    if (outcome === 'lose') state.rounds--;
+    if (outcome === 'lose') {
+        state.rounds--;
+        state.streak = 0;
+    }
 
     renderRound(playerPick, computerPick, outcome);
     renderScoreboard();
 
     playSound('click');
-    playSound(state.rounds === 0 ? 'gameOver' : outcome, RESULT_SOUND_DELAY);
+    if (state.rounds === 0) {
+        playSound('gameOver', RESULT_SOUND_DELAY);
+    } else {
+        playSound(outcome, RESULT_SOUND_DELAY, outcome === 'win' ? streakPitch(state.streak) : 1);
+    }
 
     if (state.rounds === 0) endGame();
 }
 
 function endGame() {
     el.finalScore.textContent = state.score;
+    el.finalStreak.textContent = state.longestStreak;
     el.newBest.hidden = !state.beatBest;
     el.gameOver.showModal();
 }
@@ -318,6 +397,8 @@ function resetGame() {
     state.rounds = STARTING_ROUNDS;
     state.history = createEmptyHistory();
     state.beatBest = false;
+    state.streak = 0;
+    state.longestStreak = 0;
     el.newBest.hidden = true;
 
     el.playerName.textContent = '—';

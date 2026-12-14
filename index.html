@@ -94,6 +94,10 @@
                 <span class="stat-label">Best</span>
             </div>
             <div class="stat">
+                <span class="stat-value" id="winStreak">0</span>
+                <span class="stat-label">Streak</span>
+            </div>
+            <div class="stat">
                 <span class="stat-value" id="duelRounds">3</span>
                 <span class="stat-label">Rounds left</span>
             </div>
@@ -102,7 +106,7 @@
         <!-- Rules -->
         <details id="rules">
             <summary>How to play</summary>
-            <p>Each move beats two others and loses to two. A win scores a point, a defeat costs a round, and a stalemate is free. The duel ends after three defeats.</p>
+            <p>Each move beats two others and loses to two. A win scores a point, a defeat costs a round, and a stalemate is free. Wins in a row build your streak, and a defeat resets it. The duel ends after three defeats.</p>
             <ul>
                 <li><strong>Quantum Rock</strong> crushes Superposition Scissors and Entangled Lizard</li>
                 <li><strong>Photon Paper</strong> covers Quantum Rock and disproves Spock Wave-Function</li>
@@ -117,6 +121,7 @@
     <dialog id="gameOver">
         <h2>Duel over</h2>
         <p class="final">You scored <strong id="finalScore">0</strong> points</p>
+        <p class="final">Longest streak: <strong id="finalStreak">0</strong></p>
         <p id="newBest" hidden>New best score!</p>
         <form method="dialog">
             <button autofocus>Play again</button>

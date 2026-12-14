@@ -277,7 +277,7 @@ select {
 /* ---------- Scoreboard ---------- */
 .scoreboard {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--panel);
@@ -302,6 +302,12 @@ select {
     font-size: clamp(1.4rem, 4vw, 1.9rem);
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
+}
+
+/* A streak of 3 or more lights up in the player's colour */
+.stat.is-hot .stat-value {
+    color: var(--you);
+    text-shadow: 0 0 18px rgba(79, 227, 240, 0.6);
 }
 
 .stat-label {
@@ -417,11 +423,12 @@ select {
 }
 
 #gameOver .final {
-    margin: 0;
+    margin: 0 0 4px;
     color: var(--muted);
 }
 
-#finalScore {
+#finalScore,
+#finalStreak {
     color: var(--text);
     font-family: var(--display);
 }
@@ -516,6 +523,15 @@ select {
 
     #duelReason {
         font-size: 0.8rem;
+    }
+
+    .stat {
+        padding: 12px 4px;
+    }
+
+    .stat-label {
+        font-size: 0.72rem;
+        white-space: nowrap;
     }
 
     #choices {
