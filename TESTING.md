@@ -1,0 +1,92 @@
+# Quantum Duels – Test Checklist
+
+Open the live site (or `index.html`) and tick each box as you test. Open the browser console (F12) and check that no red errors appear during any test.
+
+## 1. Page load
+- [ ] Intro curtain shows, then disappears (within 4 seconds at most)
+- [ ] Title, logo, rules panel, five choice buttons and scoreboard are visible
+- [ ] Scoreboard starts at Quantum Points 0 and Rounds Remaining 3
+- [ ] Both image slots show the placeholder image
+- [ ] Console has no errors and no 404s for images, fonts or icons
+
+## 2. Rules and result messages
+Play until you have seen each result (you can test faster by repeating one move). Each win message should match the rules panel.
+
+**Your move wins (Duel Outcome: You Prevailed!)**
+- [ ] Quantum Rock vs Superposition Scissors → "Quantum Rock crushes Superposition Scissors"
+- [ ] Quantum Rock vs Entangled Lizard → "Quantum Rock crushes Entangled Lizard"
+- [ ] Photon Paper vs Quantum Rock → "Photon Paper covers Quantum Rock"
+- [ ] Photon Paper vs Spock Wave-Function → "Photon Paper disproves Spock Wave-Function"
+- [ ] Superposition Scissors vs Photon Paper → "Superposition Scissors cuts Photon Paper"
+- [ ] Superposition Scissors vs Entangled Lizard → "Superposition Scissors decapitates Entangled Lizard"
+- [ ] Entangled Lizard vs Photon Paper → "Entangled Lizard eats Photon Paper"
+- [ ] Entangled Lizard vs Spock Wave-Function → "Entangled Lizard poisons Spock Wave-Function"
+- [ ] Spock Wave-Function vs Superposition Scissors → "Spock Wave-Function smashes Superposition Scissors"
+- [ ] Spock Wave-Function vs Quantum Rock → "Spock Wave-Function vaporizes Quantum Rock"
+
+**You lose (Duel Outcome: Quantum Defeat!)**
+- [ ] The message names the computer's move first, for example "Photon Paper covers Quantum Rock" when you picked Rock
+- [ ] Rock loses to Paper and Spock; Paper loses to Scissors and Lizard; Scissors loses to Rock and Spock; Lizard loses to Rock and Scissors; Spock loses to Paper and Lizard
+
+**Ties (Duel Outcome: Quantum Stalemate!)**
+- [ ] Message reads "Both chose …" with the move you picked
+
+## 3. Score and rounds
+- [ ] A win adds 1 quantum point and does not change rounds
+- [ ] A defeat removes 1 round and does not change points
+- [ ] A tie changes neither points nor rounds
+- [ ] Outcome colours: win is green, defeat is red, tie is yellow
+- [ ] The player and computer names and images both update every round
+- [ ] Image alt text updates (right-click the image, or check in dev tools)
+
+## 4. Game over and reset
+- [ ] After the third defeat, the Game Over dialog opens showing the final points
+- [ ] The scoreboard shows Rounds Remaining 0 behind the dialog
+- [ ] Choice buttons cannot be used while the dialog is open
+- [ ] "Play again" closes the dialog and resets points to 0 and rounds to 3
+- [ ] Pressing Esc on the dialog also resets the game
+- [ ] After reset: names show "—", images show the placeholder, outcome and message are empty
+- [ ] The computer's memory resets too: after a restart, the first round feels random again
+
+## 5. Computer opponent
+- [ ] Round 1 of a new game is random (no history yet)
+- [ ] Play Superposition Scissors 15 times in a row: you should lose rounds and the game should end (the old infinite-win bug is gone)
+- [ ] Repeat the same test with each of the other four moves
+- [ ] Mix your moves randomly: the computer should not win much more than you
+- [ ] Switch strategy mid-game (e.g. 8× Rock, then 8× Paper): the computer should adapt within a few rounds
+- [ ] Difficulty rises as your score rises (harder to keep winning at 8+ points)
+
+## 6. Edge cases
+- [ ] Click a button very fast many times: only valid rounds are counted, no negative rounds
+- [ ] Refresh the page in the middle of a game: it starts fresh with 0 points and 3 rounds
+- [ ] Rename or remove one image on purpose: the game keeps working and the console shows only a 404 for that image
+- [ ] Block the Font Awesome script (or go offline briefly): the game still plays and the buttons still show their text
+
+## 7. Rules panel
+- [ ] "Game Rules" opens and closes when tapped or clicked
+- [ ] It also works with the keyboard (Tab to it, Enter or Space)
+- [ ] All five rule lines match the result messages in section 2
+
+## 8. Layout and devices
+- [ ] Desktop (1200px wide): choices centred, results side by side, scoreboard stays at the bottom
+- [ ] Tablet (768px): no horizontal scrolling
+- [ ] Phone (360px wide): buttons fit the screen, images do not overflow, scoreboard readable
+- [ ] Rotate the phone: the layout still works
+- [ ] Browsers: Chrome, Firefox, Safari, Edge (latest versions)
+
+## 9. Accessibility
+- [ ] Tab through the page: every button shows a visible yellow focus outline
+- [ ] The game can be played with the keyboard only (Tab + Enter)
+- [ ] With a screen reader (VoiceOver or TalkBack), results and scores are announced after each round
+- [ ] Turn on "reduce motion" in your device settings: the bouncing images and breathing heading stop moving
+- [ ] Text is readable against the background (yellow, aqua and white on dark panels)
+
+## 10. After deploying
+- [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
+- [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
+- [ ] Check the repository README matches what the game now does
+
+## Bug log
+| Date | What happened | Steps to repeat | Fixed? |
+| --- | --- | --- | --- |
+|  |  |  |  |
