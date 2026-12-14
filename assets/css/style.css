@@ -65,6 +65,27 @@ header p {
     letter-spacing: 1px;
 }
 
+#soundToggle {
+    margin-bottom: 15px;
+    padding: 6px 16px;
+    background-color: transparent;
+    color: var(--aqua);
+    border: 2px solid var(--aqua);
+    border-radius: 20px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+#soundToggle[aria-pressed="true"] {
+    background-color: var(--aqua);
+    color: black;
+}
+
+#soundToggle:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}
+
 /* ---------- Rules ---------- */
 #rules-container,
 #container {
@@ -285,4 +306,3 @@ header p {
         width: 200px;
     }
 }
-
