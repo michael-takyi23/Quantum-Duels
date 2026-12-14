@@ -6,7 +6,14 @@ Welcome to Quantum Duels, a modern take on the classic Rock, Paper, Scissors gam
 
 ## Purpose
 
-The goal of the site is to provide the user with an interactive classic online game that has elements of chance. Quantum Duels follows the rules of Rock, Paper, Scissors, Lizard, Spock but with a quantum twist! Which provides a challenging game with increasing level of difficulty for the user to test their skills and strategies against a quantum opponent (computer).
+The goal of the site is to provide the user with an interactive classic online game that has elements of chance. Quantum Duels follows the rules of Rock, Paper, Scissors, Lizard, Spock but with a quantum twist! This provides a challenging game with an increasing level of difficulty for the user to test their skills and strategies against a quantum opponent (computer).
+
+## How to play
+
+- Pick one of the five quantum choices: Quantum Rock, Photon Paper, Superposition Scissors, Entangled Lizard or Spock Wave-Function.
+- Each choice beats two others and loses to two others (see the Game Rules panel on the page).
+- You win a quantum point when you prevail, you lose one round when you are defeated, and a stalemate costs nothing.
+- The game ends after three defeats. See how many quantum points you can score before then.
 
 ## UX Design
 
@@ -18,6 +25,7 @@ The goal of the site is to provide the user with an interactive classic online g
 - I am interested in knowing my scores and rounds I have left.
 - I want to be able to easily interact with the game choices when I click on the choices available.
 - I want to be able to see my score and progress during the gameplay.
+- I want to understand why I won or lost each round.
 - I want to be able to play the game again when I run out of rounds and the game ends.
 
 **All users want to be able to access, interact and comfortably view the game on mobile devices**
@@ -26,44 +34,59 @@ The goal of the site is to provide the user with an interactive classic online g
 
 ### Pattern matching functionality
 
-- The game has been scripted to create dynamic and responsive gameplay experiences that adapt to user actions for example button clicks, enhancing the users engagement and immersion by making the game feel more interactive and reactive. 
+- The game has been scripted to create dynamic and responsive gameplay experiences that adapt to user actions, for example button clicks, enhancing the user's engagement and immersion by making the game feel more interactive and reactive.
 
 ![button clicks for interactivity](assets/images/button-clicks.png)
 
 ### A limited number of tries before the game is over
 
-- The user is given three rounds of tries before the game is over and the user can keep track of his performance and the number of tries remaining whenever they are defeated by the computer (quantum opponent).
+- The user is given three rounds of tries before the game is over. The user can keep track of their performance and the number of tries remaining whenever they are defeated by the computer (quantum opponent). Stalemates do not cost a round.
 
 ![Limited number of tries "three"](assets/images/duel-outcome-rounds.png)
 
 ### A score tracking system
 
-- The game is programmed for the user to keep track of his progress whenever they prevail against the computer(quantum opponent) and also after they run out of tries they are alerted of their score before they choose to try again.
+- The game is programmed for the user to keep track of their progress whenever they prevail against the computer (quantum opponent). When they run out of tries, a game over dialog shows their final score and lets them choose to play again.
 
 ![Duel outcome to track performance and view score](assets/images/track-perfomance.png)
 
+### Round result messages
+
+- After every round the scoreboard explains the result in the words of the rules, for example "Photon Paper covers Quantum Rock" or "Entangled Lizard poisons Spock Wave-Function". For a stalemate it shows which choice both players picked.
+
 ### The ability to play against the computer
 
-- The game has been programmed for versus computer only (quantum opponent), which uses prediction to make a counter move against the user choices (quantum choices).
+- The game has been programmed for versus computer only (quantum opponent). The computer uses prediction to make a counter move against the user's choices (quantum choices). See "How the quantum opponent works" below.
 
 ![choice display section for both user choice and computer choice](assets/images/choice-display.png)
 
+### Game rules panel
+
+- The rules are in a collapsible panel that works with a click, a tap or the keyboard, which makes it usable on small devices.
+
 ### Curtain raiser
 
-- A fade-in-out curtain raiser before the page loads to enhance the user experience and make the loading process more engaging.
+- A fade-in-out curtain raiser before the page loads to enhance the user experience and make the loading process more engaging. It is removed automatically after a few seconds even if a resource loads slowly.
+
+### How the quantum opponent works
+
+- The computer remembers the user's previous choices. Older choices fade a little each round, so it adapts when the user changes strategy.
+- It predicts the user's most likely next choice and, with a certain chance, plays one of the two choices that beat it.
+- That chance starts at 30% and rises by 5% for every point the user scores, up to a maximum of 70%. Otherwise the computer plays a random choice, and the first round of every game is random.
+- The computer chooses before it sees the user's current choice, so it cannot cheat.
 
 ## Wireframe for project
 
 Balsamiq was used to create the wireframes during the design process.
 
-- Desktop view 
+- Desktop view
 ![Desktop view](assets/images/desktop-view.png)
 
-- ipad view 
+- ipad view
 ![ipad view](assets/images/ipadview.png)
 
 - Smart phones view
-  
+
   ![Mobile phone view](assets/images/mobilephoneview.png)
 
 ## Features Left to Implement
@@ -74,11 +97,11 @@ Balsamiq was used to create the wireframes during the design process.
 
 ### Implement a multiplayer mode for online battles
 
-- This will enable the game to be more interactive and fun for users to be able to play with other users and not only against the quantum opponent (computer).
+- This will enable the game to be more interactive and fun for users to be able to play with other users and not only against the quantum opponent (computer). This will need a server that decides the results, and a "commit then reveal" step so that neither player can see the other's choice first.
 
 ### Leaderboard system
 
-- To rank players based on their performance (score). This will make the game more competitive and interesting for the user as they'll be able to track their progress and achievements.
+- To rank players based on their performance (score). This will make the game more competitive and interesting for the user as they'll be able to track their progress and achievements. Scores will need to be checked by a server, because a score kept only in the browser can be edited by the player.
 
 ## Technologies used
 
@@ -88,61 +111,65 @@ Balsamiq was used to create the wireframes during the design process.
 - GITHUB
 - CODEANYWHERE
 
+## Testing
+
+A full manual test checklist is in [TESTING.md](TESTING.md). It covers the rules and result messages, score and rounds, game over and reset, the computer opponent, edge cases, screen sizes and accessibility.
+
 ### Validator Testing
 
 - HTML
-- Errors found when passed my code through the validator, were in the header element, some links weren't properly placed, also the script closing tag was also missing, by placing the appropriate tags and links to my favicon and style.css the errors were fixed. All buttons when clicked reacted and worked as expected, No errors were returned when passed the code again through the official [W3C validator](https://validator.w3.org/).
-  
-  ![W3C test for HTML](assets/images/html-validator.png)
-  
-- CSS:
-- Passing the code through the jigsaw validator, I realised that I did not place closing semicolons to most of the style for some ids and classed, by placing the colons and passing the code through the validator No errors were returned. 
-  
-  ![W3C test for CSS](assets/images/CSS-validator.png).
-  
-- JS:
-- When passing my code through the JS hint validator, I realised that, most of the arguments I passed lack closure, example the semicolons and some parentheses and also some of the camelCases weren't placed properly, by the correcting the errors and rechecking the code, no errors were returned also some buttons weren't responding, I realised I have made some errors with my event listeners, I realised i used get Elements by Class name instead of Tag names for my buttons and also I forgot to put them in an array for example [i].
-after fixing them and using the right methods I passed the code again through the official  validator it showed one warning but actually everything works fine. the event listeners and the computer adaptive functions when the user clicks to choose a choice against the computer. [Jshint](https://jshint.com/) 
+  - Errors found when passing my code through the validator were in the header element: some links weren't properly placed and the script closing tag was missing. By placing the appropriate tags and links to my favicon and style.css the errors were fixed. All buttons when clicked reacted and worked as expected. No errors were returned when passing the code again through the official [W3C validator](https://validator.w3.org/).
 
- 
-- Accessibility:
-- I confirmed that the colors and fonts chosen are easy to read and accessible by running it through lighthouse in devtools.
-- Also the media queries responded positively when i checked the responsiveness on various devices especially mobile devices, I used [responsivedesignchecker](https://responsivedesignchecker.com/) and [AmIresponsive](https://ui.dev/amiresponsive?/)
+  ![W3C test for HTML](assets/images/html-validator.png)
+
+- CSS
+  - Passing the code through the Jigsaw validator, I realised that I did not place closing semicolons on most of the styles for some ids and classes. After adding the semicolons and passing the code through the validator again, no errors were returned.
+
+  ![W3C test for CSS](assets/images/CSS-validator.png)
+
+- JS
+  - When passing my code through JSHint, I realised that most of the statements lacked closure, for example semicolons and some parentheses, and some of the camelCase names weren't written properly. After correcting the errors and rechecking the code, no errors were returned. Some buttons also weren't responding because of a mistake in my event listeners: I had used get elements by class name instead of tag name for my buttons, and I had forgotten the index, for example `[i]`. After fixing them and using the right methods, I passed the code through [JSHint](https://jshint.com/) again. It showed one warning, but everything worked fine, including the event listeners and the adaptive computer functions.
+  - The code was later refactored: the button listeners now use one delegated click listener, and the game logic is separated from the page updates.
+
+- Accessibility
+  - I confirmed that the colors and fonts chosen are easy to read and accessible by running the site through Lighthouse in devtools.
+  - The media queries responded positively when I checked the responsiveness on various devices, especially mobile devices. I used [responsivedesignchecker](https://responsivedesignchecker.com/) and [AmIresponsive](https://ui.dev/amiresponsive?/).
+  - The latest version also has visible keyboard focus, screen reader announcements for results and scores, and reduced motion support.
 
 ## Lighthouse tests
 
-Lighthouse test on accessibility through the Dev-tools on google chrome for both smart devices and desktops respectively.
+Lighthouse test on accessibility through the Dev-tools on Google Chrome for both smart devices and desktops respectively.
 
 ![accessibility score on mobile devices](assets/images/lighthouse-mobile.png)
 ![accessibility score on desktop and other bigger devices](assets/images/lighthouse-desktop.png)
 
 ### Bugs
 
-- Upon testing the website and playing the game it came to my notice that the user could continue playing the game and winning without running out of rounds just selecting the Superposition Scissors choice which could encourage cheating. The computer could not counter the move regardless the number of times the user selects the Superposition Scissors. Which made the game pretty boring to the user because the user could easily cheat and win as many times as they please. I figured it was how I wrote the code for the function makeAdaptiveComputerChoice
+- **Superposition Scissors exploit.** Upon testing the website and playing the game, it came to my notice that the user could continue playing and winning without running out of rounds just by selecting the Superposition Scissors choice, which could encourage cheating. The computer could not counter the move regardless of the number of times the user selected it. This made the game boring because the user could easily win as many times as they pleased. The problem was in how I wrote the `makeAdaptiveComputerChoice` function. The fix was to rewrite the opponent logic: the computer keeps a history of the user's choices, predicts the most likely next choice, and uses `counterMove()` to play one of the two choices that beat it. With `Math.random()`, it counters the predicted choice with a chance that starts at 30% and rises with the score, up to 70%, and plays randomly otherwise. Repeating one choice now loses.
 
-- By introducing unpredictability: 30% chance to use adaptive choice and 70% chance to make a random choice. With the use of the Math.random() method, to return the counterMove() in the makeAdaptiveComputerChoice function the bug was fixed and the computer could counter the users choices, making the game more challenging and interesting to the user.
+- **Unstable page content.** On desktops and smaller devices, the content of the page was not stable. When I slid the content to the left, a big gap appeared on the side of the page, shifting the contents to the right. I figured that some of my H1 and H2 elements were too big and pushed the other elements from their original position. By adding a max-width of 50vw and a margin of 20px auto to my H1 element, the bug was solved.
 
-- On desktops and smaller devices, the content of the page was not stable, I figured when i slide the content to the left there a appeared a big gap on the side of the page therefore shitting the contents to the right. I figured that some of my H1 and H2 elements were too big and shifted the other elements making them shift from their original position. by adding max.width of 50vw and margin of 20px auto; to my H1 element the bug was solved.
+- **Layout overflow on small screens.** The choice buttons used a fixed width and large side margins, which could overflow on narrow screens. They are now laid out with flexbox and fit any screen width.
 
 ## Deployment
 
-This website was deployed to Github pages. The steps to deploy are as follows:
+This website was deployed to GitHub Pages. The steps to deploy are as follows:
 
-- Log in to GitHub and locate and locate the GitHub repository. 
-- At the top of the Repository (not top of page), locate the "Settings" Button on the menu.
-- scroll down to find the Github pages section.
-- then click on pages and locate Build and Deployment
-- From the source section click the drop-down menu called "None" and select "Main Branch",
-- Select save and then refresh page, scroll back down the refreshed page to get the deployed website link.
+- Log in to GitHub and locate the GitHub repository.
+- At the top of the repository (not top of page), locate the "Settings" button on the menu.
+- Scroll down to find the GitHub Pages section.
+- Click on Pages and locate Build and Deployment.
+- From the Source section click the drop-down menu called "None" and select "Main Branch".
+- Select save and then refresh the page, then scroll back down the refreshed page to get the deployed website link.
 
 The website can be accessed from the following link - [Quantum Duels](https://michael-takyi23.github.io/Quantum-Duels/)
 
 ## Forking the GitHub Repository
 
-By forking the GitHub Repository we make a copy of the original repository on our GitHub account to view and/or make changes without affecting the original repository by using the following steps...
+By forking the GitHub repository we make a copy of the original repository on our GitHub account to view and/or make changes without affecting the original repository, by using the following steps:
 
-- Log in to GitHub and locate the GitHub Repository
-- At the top of the Repository (not top of page) just above the "Settings" Button on the menu, locate the "Fork" Button.
+- Log in to GitHub and locate the GitHub repository.
+- At the top of the repository (not top of page), just above the "Settings" button on the menu, locate the "Fork" button.
 - You should now have a copy of the original repository in your GitHub account.
 
 ## Credits
@@ -150,17 +177,16 @@ By forking the GitHub Repository we make a copy of the original repository on ou
 ### Contents
 
 - The icons used on the site were sourced from [Font Awesome](https://fontawesome.com/).
-- The fonts for the webpage was sourced from [Google fonts](https://fonts.google.com/).
+- The fonts for the webpage were sourced from [Google fonts](https://fonts.google.com/).
 
 ### Media
 
-- The images for the player and computer choice was sourced from [Akshaybahadur](https://www.akshaybahadur.com/post/rock-paper-scissors-lizard-spock).
+- The images for the player and computer choice were sourced from [Akshaybahadur](https://www.akshaybahadur.com/post/rock-paper-scissors-lizard-spock).
 - The background image was sourced from [Google](https://google.com/).
 
 ### Acknowledgements
 
-- My Mentor for continuous helpful feedback.
-
-- Thanks to CI Love Math walkthrough project, gave me the idea the build the structure for the various functions in my script.js and also creating my event listener for the button clicks.
-
-- Thanks to CI tutor support for swift and effective response when I faced issues with my workspace on 'codeanywhere'.
+- My mentor for continuous helpful feedback.
+- Thanks to the CI Love Math walkthrough project, which gave me the idea to build the structure for the various functions in my script.js and also to create my event listener for the button clicks.
+- Thanks to CI tutor support for the swift and effective response when I faced issues with my workspace on Codeanywhere.
+- The code was reviewed and refactored with the help of Claude (Anthropic).
