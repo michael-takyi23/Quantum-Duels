@@ -87,6 +87,27 @@ The sounds are designed around the game's quantum theme. Each one is named after
 - The sounds are generated in the browser with the Web Audio API, so the site needs no audio files.
 - A "Sound: On / Off" button in the header lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
 
+### The reveal
+
+- After the player picks a move, the opponent's card flickers through the moves for about two-thirds of a second ("superposition"), then lands on its move ("collapse") and the result appears.
+- The opponent's move is fixed the moment the player taps; the reveal only shows it, so it can't be influenced.
+- Taps during the reveal are ignored, which also stops accidental double taps.
+- Players who turn on "reduce motion" in their device settings see the result straight away.
+
+### Rounds as lives
+
+- The three rounds are shown as three glowing orbs. Each defeat turns one dark with a short red flash.
+- Screen readers still hear the number of rounds left.
+
+### Built for sharing and mobile
+
+- **Fast loading:** the move images were shrunk from about 1.2 MB in total to under 100 KB (WebP) and are preloaded, so each reveal is instant, even on mobile data.
+- **Link previews:** Open Graph tags and a preview image mean a shared link shows a title, description and picture on WhatsApp, LinkedIn, X and Facebook.
+- **Add to home screen:** the web app manifest has the game's name, icons and dark colours, so it can be installed on a phone like an app.
+- **No outside icon script:** the move icons are built into the page, so they always appear.
+- **Always the latest version:** the CSS and JavaScript links carry a version number, so returning players get updates straight away. Raise the number (`?v=…`) in `index.html` with every release.
+- **No double-tap zoom** on the move tiles when tapping fast on a phone.
+
 ### Win streak
 
 - The scoreboard shows the current streak: wins in a row. A stalemate keeps the streak going, and a defeat resets it to 0.
@@ -220,7 +241,7 @@ By forking the GitHub repository we make a copy of the original repository on ou
 
 ### Contents
 
-- The icons used on the site were sourced from [Font Awesome](https://fontawesome.com/).
+- The move icons are [Font Awesome Free](https://fontawesome.com/) icons (licence CC BY 4.0), built into the page as SVG so no outside script is needed.
 - The fonts for the webpage were sourced from [Google fonts](https://fonts.google.com/).
 
 ### Media

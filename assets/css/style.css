@@ -273,6 +273,30 @@ select {
 .outcome-win  { color: var(--win); }
 .outcome-lose { color: var(--lose); }
 .outcome-tie  { color: var(--tie); }
+.outcome-pending { color: var(--muted); }
+
+/* Reveal: the opponent's card flickers in "superposition" before it collapses */
+.arena.is-revealing .fighter-rival .fighter-frame {
+    animation: superposition 0.14s steps(2) infinite;
+}
+
+.arena.is-revealing .fighter-rival .fighter-frame img {
+    filter: blur(1.5px) saturate(1.6);
+    opacity: 0.85;
+}
+
+/* Text that only screen readers announce */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
 
 /* ---------- Scoreboard ---------- */
 .scoreboard {
@@ -316,6 +340,34 @@ select {
     text-align: center;
 }
 
+/* Rounds left as glowing orbs ("lives") */
+.lives {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 1.2em;
+}
+
+.orb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFFFFF, var(--you) 45%, #1C8F9A);
+    box-shadow: 0 0 12px rgba(79, 227, 240, 0.7);
+    transition: background-color 0.3s, box-shadow 0.3s;
+}
+
+.orb.is-lost {
+    background: transparent;
+    border: 2px solid var(--line);
+    box-shadow: none;
+}
+
+.orb.just-lost {
+    animation: orb-lost 0.55s ease-out;
+}
+
 /* ---------- Moves ---------- */
 .moves h2 {
     margin: 4px 0 12px;
@@ -348,12 +400,19 @@ select {
     line-height: 1.25;
     text-align: center;
     cursor: pointer;
-    transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+    touch-action: manipulation; /* no double-tap zoom when tapping fast */
+    transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
-#choices button i {
-    font-size: 1.9rem;
+.move-icon {
+    width: 1.9rem;
+    height: 1.9rem;
     color: var(--you);
+}
+
+#choices.is-revealing button {
+    opacity: 0.55;
+    cursor: progress;
 }
 
 @media (hover: hover) {
@@ -461,6 +520,16 @@ select {
     50%      { opacity: 1; }
 }
 
+@keyframes superposition {
+    0%   { box-shadow: 0 0 40px -12px var(--rival); transform: translateX(-1px); }
+    100% { box-shadow: 0 0 60px -6px var(--you); transform: translateX(1px); }
+}
+
+@keyframes orb-lost {
+    0%   { transform: scale(1.5); border-color: var(--lose); box-shadow: 0 0 18px var(--lose); }
+    100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -543,8 +612,18 @@ select {
         font-size: 0.82rem;
     }
 
-    #choices button i {
-        font-size: 1.6rem;
+    .move-icon {
+        width: 1.6rem;
+        height: 1.6rem;
+    }
+
+    .lives {
+        gap: 6px;
+    }
+
+    .orb {
+        width: 12px;
+        height: 12px;
     }
 
     .settings {

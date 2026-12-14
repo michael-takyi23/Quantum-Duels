@@ -5,7 +5,7 @@ Open the live site (or `index.html`) and tick each box as you test. Open the bro
 ## 1. Page load
 - [ ] Intro curtain shows, then disappears (within 4 seconds at most)
 - [ ] Title, logo, rules panel, five choice buttons and scoreboard are visible
-- [ ] Scoreboard starts at Quantum Points 0 and Rounds Remaining 3
+- [ ] Scoreboard starts at Points 0, Streak 0 and three lit orbs under Rounds left
 - [ ] Both image slots show the placeholder image
 - [ ] Console has no errors and no 404s for images, fonts or icons
 
@@ -41,7 +41,7 @@ Play until you have seen each result (you can test faster by repeating one move)
 
 ## 4. Game over and reset
 - [ ] After the third defeat, the Game Over dialog opens showing the final points
-- [ ] The scoreboard shows Rounds Remaining 0 behind the dialog
+- [ ] All three orbs are dark behind the dialog
 - [ ] Choice buttons cannot be used while the dialog is open
 - [ ] "Play again" closes the dialog and resets points to 0 and rounds to 3
 - [ ] Pressing Esc on the dialog also resets the game
@@ -57,10 +57,11 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Difficulty rises as your score rises (harder to keep winning at 8+ points)
 
 ## 6. Edge cases
-- [ ] Click a button very fast many times: only valid rounds are counted, no negative rounds
+- [ ] Tap moves very fast many times: taps during a reveal are ignored, only one round is counted per reveal, and rounds never go below 0
 - [ ] Refresh the page in the middle of a game: it starts fresh with 0 points and 3 rounds
 - [ ] Rename or remove one image on purpose: the game keeps working and the console shows only a 404 for that image
-- [ ] Block the Font Awesome script (or go offline briefly): the game still plays and the buttons still show their text
+- [ ] The page makes no requests to kit.fontawesome.com (the move icons are built into the page)
+- [ ] Turn on airplane mode after the page has loaded: every move image still appears (they are preloaded)
 
 ## 7. Rules panel
 - [ ] "Game Rules" opens and closes when tapped or clicked
@@ -129,7 +130,22 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] "Play again" and changing the difficulty reset Streak to 0
 - [ ] On a 320px-wide phone, all four scoreboard labels fit on one line
 
-## 14. After deploying
+## 14. Reveal and lives
+- [ ] After a tap, your move appears at once and the opponent's card flickers through moves with "Collapsing…" for about two-thirds of a second
+- [ ] The card then lands on the opponent's move, and the result, message and sound appear together
+- [ ] The move tiles dim while the opponent's card flickers, and taps are ignored until it lands
+- [ ] A defeat turns one orb dark, with a short red flash
+- [ ] With "reduce motion" turned on in the device settings, there is no flicker and the result appears straight away
+- [ ] Changing the difficulty during a reveal starts a clean new game
+
+## 15. Sharing and install
+- [ ] Paste the live link into WhatsApp (or LinkedIn): a preview shows the title, description and the arena image
+- [ ] Check the preview with a link preview tool (e.g. opengraph.xyz) if a chat app has cached an old version
+- [ ] Android Chrome, "Add to Home screen": the icon and the name "Quantum Duels" appear, and it opens full screen in dark colours
+- [ ] iPhone Safari, Share > "Add to Home Screen": the app icon appears
+- [ ] After a new commit, a normal refresh shows the new version (the CSS and JS links carry a version number)
+
+## 16. After deploying
 - [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
 - [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
 - [ ] Check the repository README matches what the game now does

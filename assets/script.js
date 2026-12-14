@@ -14,8 +14,12 @@ const DIFFICULTY_KEY = 'quantumDuelsDifficulty';
 const BEST_SCORES_KEY = 'quantumDuelsBest';
 const HOT_STREAK = 3;                 // streak length that lights up the counter
 const HISTORY_DECAY = 0.8;            // older moves fade so the computer adapts
-const PLACEHOLDER_IMAGE = 'assets/images/rpsls.png';
+const IMAGE_DIR = 'assets/images/';
+const IMAGE_EXT = '.webp';
+const PLACEHOLDER_IMAGE = `${IMAGE_DIR}rpsls${IMAGE_EXT}`;
 const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
+const REVEAL_MS = 650;                // how long the opponent stays "in superposition"
+const REVEAL_FLICKER_MS = 70;         // how often its image flickers during the reveal
 
 /* ---------- Rules ---------- */
 const CHOICES = [
@@ -69,13 +73,18 @@ const state = {
     history: createEmptyHistory(),
     difficulty: DEFAULT_DIFFICULTY,
     beatBest: false, // true once this game has beaten the saved best score
-    streak: 0,       // wins in a row (a stalemate keeps it, a defeat resets it)
-    longestStreak: 0 // longest streak in the current game
+    streak: 0,        // wins in a row (a stalemate keeps it, a defeat resets it)
+    longestStreak: 0, // longest streak in the current game
+    revealing: false  // true while the opponent's move is being revealed
 };
+
+// Timers for the reveal, so a new game can cancel one in progress
+const reveal = { flicker: null, done: null };
 
 /* ---------- DOM ---------- */
 const el = {
     curtain: document.getElementById('curtain-raiser'),
+    arena: document.getElementById('duel-results'),
     choices: document.getElementById('choices'),
     playerName: document.getElementById('playerChoiceName'),
     computerName: document.getElementById('computerChoiceName'),
@@ -274,6 +283,25 @@ function renderSoundToggle() {
     el.soundToggle.setAttribute('aria-pressed', String(soundOn));
 }
 
+/* ---------- Images ---------- */
+function imagePath(choice) {
+    return `${IMAGE_DIR}${choice}${IMAGE_EXT}`;
+}
+
+// Load every move image up front, so each reveal is instant
+const preloadedImages = [];
+function preloadImages() {
+    CHOICES.forEach((choice) => {
+        const image = new Image();
+        image.src = imagePath(choice);
+        preloadedImages.push(image);
+    });
+}
+
+function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
 /* ---------- Game logic (no DOM access) ---------- */
 function pickRandom(list) {
     return list[Math.floor(Math.random() * list.length)];
@@ -325,21 +353,48 @@ function chooseComputerMove() {
 }
 
 /* ---------- Rendering ---------- */
+// Rounds are shown as glowing orbs ("lives"); a hidden number keeps them readable for screen readers
+function buildLives() {
+    const orbs = Array.from({ length: STARTING_ROUNDS }, () => {
+        const orb = document.createElement('span');
+        orb.className = 'orb';
+        orb.setAttribute('aria-hidden', 'true');
+        orb.addEventListener('animationend', () => orb.classList.remove('just-lost'));
+        return orb;
+    });
+    const count = document.createElement('span');
+    count.className = 'sr-only';
+    el.rounds.replaceChildren(...orbs, count);
+}
+
+function renderLives() {
+    const orbs = el.rounds.querySelectorAll('.orb');
+    orbs.forEach((orb, index) => {
+        const lost = index >= state.rounds;
+        if (lost && !orb.classList.contains('is-lost')) orb.classList.add('just-lost');
+        orb.classList.toggle('is-lost', lost);
+    });
+    el.rounds.querySelector('.sr-only').textContent = state.rounds;
+}
+
 function renderScoreboard() {
     el.points.textContent = state.score;
-    el.rounds.textContent = state.rounds;
+    renderLives();
     el.bestScore.textContent = bestScores[state.difficulty];
     el.streak.textContent = state.streak;
     el.streak.parentElement.classList.toggle('is-hot', state.streak >= HOT_STREAK);
 }
 
-function renderRound(playerPick, computerPick, outcome) {
+function renderPlayer(playerPick) {
     el.playerName.textContent = CHOICE_NAMES[playerPick];
-    el.computerName.textContent = CHOICE_NAMES[computerPick];
-
-    el.playerImage.src = `assets/images/${playerPick}.jpg`;
+    el.playerImage.src = imagePath(playerPick);
     el.playerImage.alt = `Your choice: ${CHOICE_NAMES[playerPick]}`;
-    el.computerImage.src = `assets/images/${computerPick}.jpg`;
+}
+
+function renderRound(playerPick, computerPick, outcome) {
+    renderPlayer(playerPick);
+    el.computerName.textContent = CHOICE_NAMES[computerPick];
+    el.computerImage.src = imagePath(computerPick);
     el.computerImage.alt = `Opponent's choice: ${CHOICE_NAMES[computerPick]}`;
 
     el.outcome.textContent = OUTCOME_TEXT[outcome];
@@ -349,7 +404,7 @@ function renderRound(playerPick, computerPick, outcome) {
 
 /* ---------- Game flow ---------- */
 function playRound(playerPick) {
-    if (!CHOICES.includes(playerPick) || state.rounds <= 0) return;
+    if (!CHOICES.includes(playerPick) || state.rounds <= 0 || state.revealing) return;
 
     // The computer chooses BEFORE it learns the player's current move
     const computerPick = chooseComputerMove();
@@ -372,17 +427,59 @@ function playRound(playerPick) {
         state.streak = 0;
     }
 
-    renderRound(playerPick, computerPick, outcome);
-    renderScoreboard();
-
     playSound('click');
-    if (state.rounds === 0) {
-        playSound('gameOver', RESULT_SOUND_DELAY);
-    } else {
-        playSound(outcome, RESULT_SOUND_DELAY, outcome === 'win' ? streakPitch(state.streak) : 1);
+    revealRound(playerPick, computerPick, outcome);
+}
+
+// The opponent's move is already fixed; the reveal only shows it.
+// Its image flickers through the moves ("superposition"), then lands ("collapse").
+function revealRound(playerPick, computerPick, outcome) {
+    const finish = () => {
+        cancelReveal();
+        renderRound(playerPick, computerPick, outcome);
+        renderScoreboard();
+        if (state.rounds === 0) {
+            playSound('gameOver', RESULT_SOUND_DELAY);
+            endGame();
+        } else {
+            playSound(outcome, RESULT_SOUND_DELAY, outcome === 'win' ? streakPitch(state.streak) : 1);
+        }
+    };
+
+    if (prefersReducedMotion()) {
+        finish();
+        return;
     }
 
-    if (state.rounds === 0) endGame();
+    state.revealing = true;
+    el.arena.classList.add('is-revealing');
+    el.choices.classList.add('is-revealing');
+    el.choices.setAttribute('aria-busy', 'true');
+
+    renderPlayer(playerPick);
+    el.computerName.textContent = '…';
+    el.computerImage.alt = 'Opponent is choosing';
+    el.outcome.textContent = 'Collapsing…';
+    el.outcome.className = 'outcome-pending';
+    el.reason.textContent = '';
+
+    let shown = null;
+    reveal.flicker = setInterval(() => {
+        shown = pickRandom(CHOICES.filter((choice) => choice !== shown));
+        el.computerImage.src = imagePath(shown);
+    }, REVEAL_FLICKER_MS);
+    reveal.done = setTimeout(finish, REVEAL_MS);
+}
+
+function cancelReveal() {
+    clearInterval(reveal.flicker);
+    clearTimeout(reveal.done);
+    reveal.flicker = null;
+    reveal.done = null;
+    state.revealing = false;
+    el.arena.classList.remove('is-revealing');
+    el.choices.classList.remove('is-revealing');
+    el.choices.removeAttribute('aria-busy');
 }
 
 function endGame() {
@@ -393,6 +490,7 @@ function endGame() {
 }
 
 function resetGame() {
+    cancelReveal();
     state.score = 0;
     state.rounds = STARTING_ROUNDS;
     state.history = createEmptyHistory();
@@ -445,5 +543,7 @@ el.difficulty.addEventListener('change', () => {
 
 state.difficulty = loadDifficulty();
 el.difficulty.value = state.difficulty;
+buildLives();
+preloadImages();
 renderScoreboard();
 renderSoundToggle();
