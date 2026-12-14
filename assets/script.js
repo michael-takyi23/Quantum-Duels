@@ -2,9 +2,16 @@
 
 /* ---------- Config ---------- */
 const STARTING_ROUNDS = 3;
-const BASE_COUNTER_CHANCE = 0.3;      // chance to counter the predicted move at score 0
-const COUNTER_CHANCE_PER_POINT = 0.05; // extra chance per point scored
-const MAX_COUNTER_CHANCE = 0.7;
+// How often the computer counters its prediction: the starting chance,
+// the extra chance per point scored, and the highest it can reach
+const DIFFICULTIES = {
+    easy: { base: 0.1, perPoint: 0.02, max: 0.35 },
+    normal: { base: 0.3, perPoint: 0.05, max: 0.7 },
+    hard: { base: 0.5, perPoint: 0.05, max: 0.85 }
+};
+const DEFAULT_DIFFICULTY = 'normal';
+const DIFFICULTY_KEY = 'quantumDuelsDifficulty';
+const BEST_SCORES_KEY = 'quantumDuelsBest';
 const HISTORY_DECAY = 0.8;            // older moves fade so the computer adapts
 const PLACEHOLDER_IMAGE = 'assets/images/rpsls.png';
 const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
@@ -58,7 +65,9 @@ function createEmptyHistory() {
 const state = {
     score: 0,
     rounds: STARTING_ROUNDS,
-    history: createEmptyHistory()
+    history: createEmptyHistory(),
+    difficulty: DEFAULT_DIFFICULTY,
+    beatBest: false // true once this game has beaten the saved best score
 };
 
 /* ---------- DOM ---------- */
@@ -75,8 +84,47 @@ const el = {
     rounds: document.getElementById('duelRounds'),
     gameOver: document.getElementById('gameOver'),
     finalScore: document.getElementById('finalScore'),
-    soundToggle: document.getElementById('soundToggle')
+    soundToggle: document.getElementById('soundToggle'),
+    difficulty: document.getElementById('difficulty'),
+    bestScore: document.getElementById('bestScore'),
+    newBest: document.getElementById('newBest')
 };
+
+/* ---------- Saved settings (optional: the game works without storage) ---------- */
+function readStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch (error) {
+        return null; // storage blocked
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        // storage blocked: the setting simply won't be remembered
+    }
+}
+
+function loadBestScores() {
+    let saved = null;
+    try {
+        saved = JSON.parse(readStorage(BEST_SCORES_KEY));
+    } catch (error) {
+        saved = null; // damaged data: start again from zero
+    }
+    return Object.fromEntries(
+        Object.keys(DIFFICULTIES).map((level) => [level, Number(saved && saved[level]) || 0])
+    );
+}
+
+function loadDifficulty() {
+    const saved = readStorage(DIFFICULTY_KEY);
+    return saved in DIFFICULTIES ? saved : DEFAULT_DIFFICULTY;
+}
+
+let bestScores = loadBestScores();
 
 /* ---------- Sound (generated with the Web Audio API, no audio files) ---------- */
 const SOUND_SETTING_KEY = 'quantumDuelsSound';
@@ -107,19 +155,11 @@ let audioContext = null;
 let soundOn = loadSoundSetting();
 
 function loadSoundSetting() {
-    try {
-        return localStorage.getItem(SOUND_SETTING_KEY) !== 'off';
-    } catch (error) {
-        return true; // storage blocked: default to sound on
-    }
+    return readStorage(SOUND_SETTING_KEY) !== 'off'; // default is sound on
 }
 
 function saveSoundSetting() {
-    try {
-        localStorage.setItem(SOUND_SETTING_KEY, soundOn ? 'on' : 'off');
-    } catch (error) {
-        // storage blocked: the setting simply won't be remembered
-    }
+    writeStorage(SOUND_SETTING_KEY, soundOn ? 'on' : 'off');
 }
 
 // Created on the first click, because browsers only allow audio after a user action
@@ -207,10 +247,8 @@ function counterMove(move) {
 
 // Difficulty rises with the score; otherwise the computer plays randomly
 function chooseComputerMove() {
-    const counterChance = Math.min(
-        BASE_COUNTER_CHANCE + state.score * COUNTER_CHANCE_PER_POINT,
-        MAX_COUNTER_CHANCE
-    );
+    const level = DIFFICULTIES[state.difficulty];
+    const counterChance = Math.min(level.base + state.score * level.perPoint, level.max);
     const prediction = predictPlayerMove();
 
     if (prediction !== null && Math.random() < counterChance) {
@@ -223,6 +261,7 @@ function chooseComputerMove() {
 function renderScoreboard() {
     el.points.textContent = state.score;
     el.rounds.textContent = state.rounds;
+    el.bestScore.textContent = bestScores[state.difficulty];
 }
 
 function renderRound(playerPick, computerPick, outcome) {
@@ -248,7 +287,15 @@ function playRound(playerPick) {
     const outcome = getOutcome(playerPick, computerPick);
     recordPlayerMove(playerPick);
 
-    if (outcome === 'win') state.score++;
+    if (outcome === 'win') {
+        state.score++;
+        // Saved straight away, so a refresh mid-game never loses a best score
+        if (state.score > bestScores[state.difficulty]) {
+            bestScores[state.difficulty] = state.score;
+            state.beatBest = true;
+            writeStorage(BEST_SCORES_KEY, JSON.stringify(bestScores));
+        }
+    }
     if (outcome === 'lose') state.rounds--;
 
     renderRound(playerPick, computerPick, outcome);
@@ -262,6 +309,7 @@ function playRound(playerPick) {
 
 function endGame() {
     el.finalScore.textContent = state.score;
+    el.newBest.hidden = !state.beatBest;
     el.gameOver.showModal();
 }
 
@@ -269,6 +317,8 @@ function resetGame() {
     state.score = 0;
     state.rounds = STARTING_ROUNDS;
     state.history = createEmptyHistory();
+    state.beatBest = false;
+    el.newBest.hidden = true;
 
     el.playerName.textContent = '—';
     el.computerName.textContent = '—';
@@ -305,5 +355,14 @@ el.soundToggle.addEventListener('click', () => {
     playSound('click'); // confirms sound is back on (silent when turned off)
 });
 
+// Changing the level starts a fresh game, so scores can't be carried between levels
+el.difficulty.addEventListener('change', () => {
+    state.difficulty = el.difficulty.value;
+    writeStorage(DIFFICULTY_KEY, state.difficulty);
+    resetGame();
+});
+
+state.difficulty = loadDifficulty();
+el.difficulty.value = state.difficulty;
 renderScoreboard();
 renderSoundToggle();

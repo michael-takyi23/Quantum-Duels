@@ -30,7 +30,15 @@
     <header>
         <h1 id="logo">Quantum Duels</h1>
         <p>Welcome to the battle realm, outsmart your quantum opponent!</p>
-        <button type="button" id="soundToggle" aria-pressed="true">Sound: On</button>
+        <div class="settings">
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+            </select>
+            <button type="button" id="soundToggle" aria-pressed="true">Sound: On</button>
+        </div>
     </header>
 
     <main>
@@ -81,6 +89,7 @@
             <p><strong>Duel Outcome:</strong> <span id="duelOutcome"></span></p>
             <p id="duelReason"></p>
             <p><strong>Quantum Points:</strong> <span id="quantumPoints">0</span></p>
+            <p><strong>Best Score:</strong> <span id="bestScore">0</span></p>
             <p><strong>Rounds Remaining:</strong> <span id="duelRounds">3</span></p>
         </div>
     </footer>
@@ -89,6 +98,7 @@
     <dialog id="gameOver">
         <h2>Game Over!</h2>
         <p>Your quantum points: <strong id="finalScore">0</strong></p>
+        <p id="newBest" hidden>New best score!</p>
         <form method="dialog">
             <button autofocus>Play again</button>
         </form>

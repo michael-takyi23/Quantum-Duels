@@ -50,6 +50,19 @@ The goal of the site is to provide the user with an interactive classic online g
 
 ![Duel outcome to track performance and view score](assets/images/track-perfomance.png)
 
+### Best score
+
+- The scoreboard shows the user's best score. It is saved in the browser, so it is still there the next time they visit.
+- Each difficulty level has its own best score, so a score on Easy can't be compared with one on Hard.
+- If a game beats the saved best score, the game over dialog shows a "New best score!" message. The best score is saved as soon as it is beaten, so refreshing the page in the middle of a game does not lose it.
+- The best score is stored only on the user's own device, so it can't be shared between devices or compared with other players. A leaderboard needs a server, which is still on the list of features left to implement.
+
+### Difficulty levels
+
+- A difficulty menu in the header offers Easy, Normal and Hard. The choice is remembered for the next visit, and Normal is the default.
+- Changing the level starts a fresh game, so points can't be carried from one level to another.
+- The level sets how often the computer counters the user's predicted choice (see "How the quantum opponent works").
+
 ### Round result messages
 
 - After every round the scoreboard explains the result in the words of the rules, for example "Photon Paper covers Quantum Rock" or "Entangled Lizard poisons Spock Wave-Function". For a stalemate it shows which choice both players picked.
@@ -78,8 +91,17 @@ The goal of the site is to provide the user with an interactive classic online g
 
 - The computer remembers the user's previous choices. Older choices fade a little each round, so it adapts when the user changes strategy.
 - It predicts the user's most likely next choice and, with a certain chance, plays one of the two choices that beat it.
-- That chance starts at 30% and rises by 5% for every point the user scores, up to a maximum of 70%. Otherwise the computer plays a random choice, and the first round of every game is random.
+- That chance depends on the difficulty level. It starts at a base value and rises for every point the user scores, up to a maximum:
+
+  | Level | Starts at | Rises by | Maximum |
+  | --- | --- | --- | --- |
+  | Easy | 10% | 2% per point | 35% |
+  | Normal | 30% | 5% per point | 70% |
+  | Hard | 50% | 5% per point | 85% |
+
+- Otherwise the computer plays a random choice, and the first round of every game is random.
 - The computer chooses before it sees the user's current choice, so it cannot cheat.
+- The levels only punish predictable play. In a simulation of 20,000 games per level, a player choosing randomly scored about 3 points per game on every level, while a player who kept choosing Superposition Scissors scored about 2.3 on Easy, 1.5 on Normal and 1.1 on Hard.
 
 ## Wireframe for project
 

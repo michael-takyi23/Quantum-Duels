@@ -96,7 +96,28 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] On iPhone: if nothing plays, check the ring/silent switch is not on silent
 - [ ] Volume is comfortable and not startling on phone speakers and headphones
 
-## 11. After deploying
+## 11. Difficulty levels
+- [ ] The Difficulty menu in the header shows Easy, Normal and Hard, with Normal selected on the first visit
+- [ ] Changing the level starts a fresh game: points 0, rounds 3, empty names and images
+- [ ] Refresh the page: the chosen level is remembered
+- [ ] Spam one move (for example Superposition Scissors) on Easy, then Hard: it should be much easier to keep winning on Easy
+- [ ] Choose moves at random: all three levels should feel about equally fair
+- [ ] The level menu has a visible focus outline and works with the keyboard
+- [ ] With site data blocked (private tab), the menu still works for the current visit
+
+## 12. Best score
+- [ ] Best Score shows 0 on the first visit
+- [ ] Winning a round that beats the best score raises Best Score straight away
+- [ ] A game that beats the best score shows "New best score!" in the Game Over dialog
+- [ ] A game that does not beat it shows no "New best score!" message
+- [ ] "Play again" hides the message again, and Best Score keeps its value
+- [ ] Refresh the page: Best Score is still there
+- [ ] Refresh in the middle of a game after beating the best score: the new best is kept
+- [ ] Each level keeps its own best score: switching from Easy to Hard shows the Hard score, and back again shows the Easy score
+- [ ] Clear the site data in the browser: Best Score goes back to 0
+- [ ] Open the game on a second device or browser: the best score is not shared (it is saved per device)
+
+## 13. After deploying
 - [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
 - [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
 - [ ] Check the repository README matches what the game now does

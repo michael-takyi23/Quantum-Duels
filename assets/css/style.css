@@ -65,8 +65,36 @@ header p {
     letter-spacing: 1px;
 }
 
+.settings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 15px;
+}
+
+.settings label {
+    color: var(--aqua);
+    font-size: 1rem;
+}
+
+#difficulty {
+    padding: 6px 12px;
+    background-color: black;
+    color: var(--aqua);
+    border: 2px solid var(--aqua);
+    border-radius: 20px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+#difficulty:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}
+
 #soundToggle {
-    margin-bottom: 15px;
     padding: 6px 16px;
     background-color: transparent;
     color: var(--aqua);
@@ -249,6 +277,16 @@ header p {
 
 #gameOver h2 {
     color: var(--red);
+}
+
+#newBest {
+    color: lime;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+#newBest[hidden] {
+    display: none;
 }
 
 #gameOver button {
