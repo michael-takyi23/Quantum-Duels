@@ -21,6 +21,8 @@ const QuantumFX = (() => {
         entangledLizard: [92, 240, 150],
         spockWaveFunction: [92, 150, 255]
     };
+    const FORM_MS = 2200;   // opening: the floor spreads out from the two sources
+    const LOGO_AT_MS = 1950; // opening: the logo is complete, on the chord
     const IMPACT_MS = 240; // from the reveal landing to the hit
 
     const $ = (id) => document.getElementById(id);
@@ -32,7 +34,7 @@ const QuantumFX = (() => {
     const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
     const FRAGMENT = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime, uWarp, uFocus; uniform vec2 uA, uB, uAmp;
+uniform vec2 uRes; uniform float uTime, uWarp, uFocus, uForm; uniform vec2 uA, uB, uAmp;
 uniform vec4 uPulse[5]; uniform vec3 uPulseCol[5];
 const vec3 CY = vec3(.20,.86,.94), MG = vec3(1.,.26,.72), VI = vec3(.42,.30,1.);
 const float H = .60;
@@ -62,18 +64,21 @@ void main(){
     float da = length(P-A), db = length(P-B);
     float a = .5+.5*sin(da*k-w), b = .5+.5*sin(db*k-w);
     float freq = k*(P.y*P.y/.30)/uRes.y; float aa = clamp(1.25-freq*1.1,0.,1.);
-    float fa = exp(-da*1.15)*uAmp.x, fb = exp(-db*1.15)*uAmp.y;
+    // While the arena forms, each side's waves only exist behind their spreading front
+    float reach = uForm*6., born = smoothstep(0.,.08,uForm);
+    float fa = exp(-da*1.15)*uAmp.x*smoothstep(reach,reach-.45,da)*born, fb = exp(-db*1.15)*uAmp.y*smoothstep(reach,reach-.45,db)*born;
     float a3 = a*a*a, b3 = b*b*b;
     vec3 f = CY*(a3*aa+.10)*fa*.95 + MG*(b3*aa+.10)*fb*.95;
     f += vec3(.80,.74,1.)*pow(a*b,3.)*sqrt(fa*fb)*1.25*aa;
-    f += VI*.10*exp(-P.y*.35);
-    f += CY*.55*exp(-da*da*26.)*uAmp.x + MG*.55*exp(-db*db*26.)*uAmp.y;
+    f += VI*.10*exp(-P.y*.35)*uForm;
+    f += (CY*.55*exp(-da*da*26.)*uAmp.x + MG*.55*exp(-db*db*26.)*uAmp.y)*born;
+    f += (CY*exp(-pow((da-reach)*5.,2.)) + MG*exp(-pow((db-reach)*5.,2.)))*born*(1.-uForm)*1.3;
     for (int i=0;i<5;i++) { if (uPulse[i].w > .001) {
       float d = length(P-ground(uPulse[i].xy)), r = uPulse[i].z*3.4;
       f += uPulseCol[i]*uPulse[i].w*exp(-pow((d-r)*(7.-uPulse[i].z*3.),2.))*1.5; } }
     col = mix(col, vec3(.022,.016,.055)+f, below);
   }
-  col *= mix(1., .55, uFocus);
+  col *= mix(1., .55, uFocus)*mix(.25, 1., smoothstep(0.,.7,uForm));
   col *= 1.-.42*pow(length((uv-vec2(.5,.5))*vec2(.95,1.)),2.4)*2.;
   col += (hash(gl_FragCoord.xy+fract(uTime))-.5)*.014;
   gl_FragColor = vec4(max(col,0.),1.);
@@ -82,7 +87,7 @@ void main(){
     const field = {
         gl: null, canvas: null, uniforms: {}, scale: 0.7, last: 0, slow: 0,
         a: [0.25, 0.3], b: [0.75, 0.3], amp: [0.8, 0.8], ampTarget: [0.8, 0.8],
-        warp: 0, focus: 0, focusTarget: 0, pulses: []
+        warp: 0, focus: 0, focusTarget: 0, formStart: null, pulses: []
     };
 
     function compile(gl, type, source) {
@@ -107,7 +112,7 @@ void main(){
         const position = gl.getAttribLocation(program, 'p');
         gl.enableVertexAttribArray(position);
         gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-        ['uRes', 'uTime', 'uWarp', 'uFocus', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
+        ['uRes', 'uTime', 'uWarp', 'uFocus', 'uForm', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
             field.uniforms[name] = gl.getUniformLocation(program, name);
         });
         field.gl = gl;
@@ -174,6 +179,8 @@ void main(){
         gl.uniform1f(u.uTime, calm() ? 12 : now / 1000);
         gl.uniform1f(u.uWarp, field.warp);
         gl.uniform1f(u.uFocus, field.focus);
+        const formed = field.formStart === null ? 1 : clamp((now - field.formStart) / FORM_MS, 0, 1);
+        gl.uniform1f(u.uForm, formed * formed * (3 - 2 * formed));
         gl.uniform2fv(u.uA, field.a);
         gl.uniform2fv(u.uB, field.b);
         gl.uniform2fv(u.uAmp, field.amp);
@@ -692,6 +699,110 @@ void main(){
         });
     }
 
+    /* The opening. Waves spread from both sides and form the floor, their light rises
+       and builds the logo, then the five moves and the Start button light up. */
+    function opening() {
+        placeSources();
+        field.formStart = performance.now() + 120;
+        const middle = { x: innerWidth / 2, y: innerHeight / 2 };
+        later(() => {
+            shockRing(middle.x, middle.y, WHITE, Math.min(innerWidth, innerHeight) * 0.5, 700);
+            burst(middle.x, middle.y, CYAN, 16, { angle: Math.PI, spread: 2.4, speed: 420, gravity: 0 });
+            burst(middle.x, middle.y, MAGENTA, 16, { angle: 0, spread: 2.4, speed: 420, gravity: 0 });
+        }, 300);
+        buildLogo($('logo'), 600, LOGO_AT_MS);
+        later(() => {
+            const logo = centre($('logo'));
+            field.warp = 0.9;
+            pulseAt(innerWidth / 2, innerHeight * 0.75, WHITE, innerWidth < 700 ? 0.3 : 0.6);
+            burst(logo.x - logo.w * 0.3, logo.y, CYAN, 14, { speed: 300, size: 6, gravity: 40 });
+            burst(logo.x + logo.w * 0.3, logo.y, MAGENTA, 14, { speed: 300, size: 6, gravity: 40 });
+        }, LOGO_AT_MS);
+        document.querySelectorAll('#ring button').forEach((button, order) => {
+            later(() => {
+                const spot = centre(button);
+                burst(spot.x, spot.y, MOVE_COLOURS[button.dataset.choice], 9, { speed: 200, size: 7, life: 520, gravity: 0 });
+            }, 2250 + order * 110);
+        });
+        later(() => {
+            const start = centre($('startButton'));
+            pulseAt(start.x, start.y, CYAN, 0.9);
+            for (let i = 0; i < 3; i++) {
+                burst(start.x + (i - 1) * start.w * 0.36, start.y, CYAN, 8, { speed: 190, size: 7, life: 640, gravity: -80 });
+            }
+        }, 2980);
+    }
+
+    // Points of light travel from the two wave sources to the shape of the letters
+    function buildLogo(logo, from, until) {
+        const style = getComputedStyle(logo);
+        const paper = document.createElement('canvas');
+        const box = logo.getBoundingClientRect();
+        paper.width = Math.ceil(box.width);
+        paper.height = Math.ceil(box.height * 1.3);
+        const ctx = paper.getContext('2d', { willReadFrequently: true });
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        // Word by word, because the name may break onto two lines
+        const text = logo.firstChild;
+        [...text.data.matchAll(/\S+/g)].forEach((word) => {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            const place = range.getBoundingClientRect();
+            const size = ctx.measureText(word[0]);
+            const ascent = size.fontBoundingBoxAscent || parseFloat(style.fontSize) * 0.95;
+            const descent = size.fontBoundingBoxDescent || parseFloat(style.fontSize) * 0.25;
+            ctx.setTransform(place.width / size.width, 0, 0, 1, place.left - box.left, 0);
+            ctx.fillText(word[0], 0, place.top - box.top + ascent * (place.height / (ascent + descent)));
+        });
+        const pixels = ctx.getImageData(0, 0, paper.width, paper.height).data;
+        const inside = [];
+        for (let y = 0; y < paper.height; y += 2) {
+            for (let x = 0; x < paper.width; x += 2) {
+                if (pixels[(y * paper.width + x) * 4 + 3] > 128) inside.push([box.left + x, box.top + y]);
+            }
+        }
+        if (!inside.length) return;
+        const count = Math.min(inside.length, innerWidth < 700 ? 420 : 760);
+        const radius = clamp(parseFloat(style.fontSize) * 0.075, 2.6, 6);
+        const life = until - from + 550;
+        const settle = (until - from) / life;
+        const points = Array.from({ length: count }, () => {
+            const [x, y] = inside[Math.floor(Math.random() * inside.length)];
+            const left = Math.random() < 0.5;
+            const source = left ? field.a : field.b;
+            return {
+                x, y, sprite: glowSprite(left ? CYAN : MAGENTA),
+                sx: source[0] * innerWidth + random(-50, 50),
+                sy: (1 - source[1]) * innerHeight + random(-14, 14),
+                bend: random(-0.35, 0.35), start: random(0, 0.34)
+            };
+        });
+        addItem(life, (c, t) => {
+            c.globalCompositeOperation = 'lighter';
+            const fade = t > settle ? 1 - (t - settle) / (1 - settle) : 1;
+            points.forEach((p) => {
+                const own = clamp((t / settle - p.start) / (1 - p.start), 0, 1);
+                if (!own) return;
+                const go = 1 - (1 - own) ** 3;
+                const swing = Math.sin(go * Math.PI) * p.bend;
+                const x = p.sx + (p.x - p.sx) * go + (p.y - p.sy) * swing;
+                const y = p.sy + (p.y - p.sy) * go - (p.x - p.sx) * swing;
+                const r = radius * (2.4 - 1.2 * go);
+                c.globalAlpha = Math.min(1, own * 5) * fade * 0.85;
+                c.drawImage(p.sprite, x - r, y - r, r * 2, r * 2);
+            });
+        }, from);
+    }
+
+    // Called when the opening is over or skipped
+    function openingEnd() {
+        const over = field.formStart === null || performance.now() - field.formStart > FORM_MS;
+        field.formStart = null;
+        if (!over) cancel(); // skipped: clear whatever is still flying
+        if (field.gl && calm()) requestAnimationFrame(drawField);
+    }
+
     // Dims the arena behind a dialog
     function focus(on) {
         field.focusTarget = on ? 1 : 0;
@@ -755,6 +866,7 @@ void main(){
     };
 
     return {
-        start: safe(start), pick: safe(pick), clash: safe(clash), reset: safe(reset), scene: safe(scene), focus: safe(focus)
+        start: safe(start), pick: safe(pick), clash: safe(clash), reset: safe(reset), scene: safe(scene), focus: safe(focus),
+        opening: safe(opening), openingEnd: safe(openingEnd)
     };
 })();

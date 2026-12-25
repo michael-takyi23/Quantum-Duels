@@ -20,6 +20,7 @@ const PLACEHOLDER_IMAGE = `${IMAGE_DIR}qubit${IMAGE_EXT}`;
 const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
 const REVEAL_MS = 650;                // how long the opponent stays "in superposition"
 const REVEAL_FLICKER_MS = 70;         // how often its image flickers during the reveal
+const OPENING_MS = 3600;              // length of the opening, matched by style.css and fx.js
 const GAME_OVER_DELAY_MS = 1500;      // lets the last clash play before the results open
 
 /* ---------- Rules ---------- */
@@ -121,6 +122,9 @@ const el = {
     shareStatus: document.getElementById('shareStatus'),
     soundLabel: document.getElementById('soundLabel'),
     loadBar: document.getElementById('loadBar'),
+    enterButton: document.getElementById('enterButton'),
+    skipButton: document.getElementById('skipButton'),
+    topbar: document.querySelector('.topbar'),
     title: document.getElementById('title'),
     duel: document.getElementById('duel'),
     levels: document.getElementById('levels'),
@@ -212,6 +216,29 @@ const SOUNDS = {
         { f: 659.25, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
         { f: 739.99, to: 130.81, len: 1.6, vol: 0.035, detune: 15 },
         { f: 65.41, at: 1.35, len: 1.8, vol: 0.07, atk: 0.25, echo: 0.4 }
+    ],
+    // In time with the opening: the floor hums into being, two waves meet in one note,
+    // the logo lands on the chord, five pings for the five moves, one for Start duel
+    opening: [
+        { f: 65.41, to: 130.81, len: 2.1, vol: 0.06, atk: 1.3, detune: 8 },
+        { f: 196, to: 261.63, len: 2.0, vol: 0.028, atk: 0.9, type: 'triangle' },
+        { f: 349.23, to: 261.63, len: 2.0, vol: 0.028, atk: 0.9, type: 'triangle' },
+        { f: 2349.32, at: 0.95, len: 0.12, vol: 0.009 },
+        { f: 1760, at: 1.15, len: 0.12, vol: 0.01 },
+        { f: 2637.02, at: 1.32, len: 0.12, vol: 0.01 },
+        { f: 2093, at: 1.5, len: 0.12, vol: 0.011 },
+        { f: 2793.83, at: 1.66, len: 0.12, vol: 0.011 },
+        { f: 130.81, at: 1.95, len: 1.7, vol: 0.05, detune: 6 },
+        { f: 261.63, at: 1.95, len: 1.7, vol: 0.035, detune: 6 },
+        { f: 329.63, at: 1.98, len: 1.7, vol: 0.03, detune: 6 },
+        { f: 369.99, at: 2.01, len: 1.7, vol: 0.026, detune: 6 },
+        { f: 493.88, at: 2.04, len: 1.7, vol: 0.026, detune: 6 },
+        { f: 523.25, at: 2.2, len: 0.3, vol: 0.016 },
+        { f: 587.33, at: 2.31, len: 0.3, vol: 0.016 },
+        { f: 659.25, at: 2.42, len: 0.3, vol: 0.016 },
+        { f: 739.99, at: 2.53, len: 0.3, vol: 0.016 },
+        { f: 987.77, at: 2.64, len: 0.4, vol: 0.016 },
+        { f: 1046.5, at: 2.95, len: 0.9, vol: 0.026, atk: 0.12, detune: 5 }
     ]
 };
 
@@ -300,6 +327,31 @@ function playSound(name, delay = 0, pitch = 1) {
     } catch (error) {
         // The game must keep working even if audio fails
     }
+}
+
+// The opening is long, so it plays through its own volume control and can be faded when skipped
+let openingVolume = null;
+function playOpeningSound() {
+    if (!soundOn) return;
+    try {
+        const engine = getAudio();
+        if (!engine) return;
+        const master = engine.context.createGain();
+        const echo = engine.context.createGain();
+        master.connect(engine.master);
+        echo.connect(engine.echo);
+        openingVolume = { context: engine.context, gains: [master.gain, echo.gain] };
+        SOUNDS.opening.forEach((note) => playNote({ context: engine.context, master, echo }, note, 0, 1));
+    } catch (error) {
+        // The opening works without sound
+    }
+}
+
+function fadeOpeningSound() {
+    if (!openingVolume) return;
+    const { context, gains } = openingVolume;
+    gains.forEach((gain) => gain.setTargetAtTime(0, context.currentTime, 0.06));
+    openingVolume = null;
 }
 
 // Each extra win in a row raises the win sound, like climbing energy levels
@@ -740,13 +792,59 @@ el.gameOver.addEventListener('close', () => {
     else resetGame();
 });
 
-function hideCurtain() {
-    if (el.curtain.hidden || el.curtain.classList.contains('is-done')) return;
-    el.curtain.classList.add('is-done');
-    document.body.classList.add('is-ready');
-    setTimeout(() => { el.curtain.hidden = true; }, prefersReducedMotion() ? 0 : 600);
+/* ---------- Opening ---------- */
+// Loading -> "Tap to begin" -> opening -> title screen.
+// The tap is what allows sound, so players who turned sound off go straight to the opening.
+const opening = { loaded: false, playing: false, timer: null };
+
+function finishLoading() {
+    if (opening.loaded) return;
+    opening.loaded = true;
+    if (prefersReducedMotion()) {
+        el.curtain.hidden = true;
+        endOpening();
+    } else if (soundOn) {
+        el.curtain.classList.add('is-loaded');
+        el.enterButton.hidden = false;
+        el.enterButton.focus({ preventScroll: true, focusVisible: false });
+    } else {
+        playOpening();
+    }
 }
-setTimeout(hideCurtain, CURTAIN_TIMEOUT_MS);
+
+function playOpening() {
+    if (opening.playing) return;
+    opening.playing = true;
+    el.curtain.classList.add('is-done');
+    setTimeout(() => { el.curtain.hidden = true; }, 600);
+    document.body.classList.add('is-opening', 'is-ready');
+    el.skipButton.hidden = false;
+    el.skipButton.focus({ preventScroll: true, focusVisible: false });
+    playSound('click');
+    playOpeningSound();
+    QuantumFX.opening();
+    opening.timer = setTimeout(endOpening, OPENING_MS);
+}
+
+function endOpening() {
+    clearTimeout(opening.timer);
+    document.body.classList.remove('is-opening');
+    document.body.classList.add('is-ready');
+    el.skipButton.hidden = true;
+    el.title.inert = false;
+    el.topbar.inert = false;
+    el.startButton.focus({ preventScroll: true, focusVisible: false });
+    QuantumFX.openingEnd();
+}
+
+el.curtain.addEventListener('click', () => {
+    if (opening.loaded) playOpening();
+});
+el.skipButton.addEventListener('click', () => {
+    fadeOpeningSound();
+    endOpening();
+});
+setTimeout(finishLoading, CURTAIN_TIMEOUT_MS);
 
 el.soundToggle.addEventListener('click', () => {
     soundOn = !soundOn;
@@ -777,6 +875,8 @@ buildLives();
 buildRing();
 QuantumFX.start();
 showScene('title');
-preloadImages().then(hideCurtain);
+el.title.inert = true; // until the opening has finished
+el.topbar.inert = true;
+preloadImages().then(finishLoading);
 renderScoreboard();
 renderSoundToggle();

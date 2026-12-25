@@ -144,9 +144,12 @@ Every effect stands for something in the game. Cyan is always the player, magent
 - The title screen shows the five moves in a ring. Tapping one draws arrows to the two moves it beats.
 - "How to play" opens the full rules from anywhere. With a mouse or keyboard, the cards also show which moves the selected one beats and loses to.
 
-### Loading screen
+### Loading and opening
 
-- The loading bar follows the real progress of the images. It is removed after four seconds at most, even if a file loads slowly.
+- The loading bar follows the real progress of the images. Loading ends after four seconds at most, even if a file loads slowly.
+- "Tap to begin" starts an opening of about 3.5 seconds: the particle collapses, waves from both sides form the arena floor, their light rises and builds the logo, the five moves appear and Start duel lights up.
+- The opening has its own quiet electronic sound, in time with the picture. Browsers only allow sound after a tap, which is why the game asks for one. With sound turned off, the opening starts by itself.
+- A tap anywhere, or Skip, goes straight to the title screen. With "reduce motion" on, there is no opening.
 
 ### How the quantum opponent works
 

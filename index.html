@@ -25,31 +25,33 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css?v=20261225b">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261225c">
 
     <!-- Favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon_io/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon_io/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon_io/favicon-16x16.png">
-    <link rel="manifest" href="./assets/favicon_io/site.webmanifest?v=20261225b">
+    <link rel="manifest" href="./assets/favicon_io/site.webmanifest?v=20261225c">
 
     <link rel="preload" as="image" href="assets/images/moves/qubit.webp">
-    <script src="assets/fx.js?v=20261225b" defer></script>
-    <script src="assets/script.js?v=20261225b" defer></script>
+    <script src="assets/fx.js?v=20261225c" defer></script>
+    <script src="assets/script.js?v=20261225c" defer></script>
 </head>
 
 <body data-scene="title">
     <!-- Scenery: the interference field behind the game, and sparks in front of it -->
     <canvas id="field" aria-hidden="true"></canvas>
 
-    <!-- Loading -->
-    <div id="curtain-raiser" role="status">
+    <!-- Loading, then one tap to begin (browsers allow no sound before a tap) -->
+    <div id="curtain-raiser">
         <div class="curtain">
             <img src="assets/images/moves/qubit.webp" width="560" height="560" alt="">
-            <span>Preparing the duel</span>
+            <span class="load-text" role="status">Preparing the duel</span>
             <div class="load-track"><div id="loadBar"></div></div>
+            <button type="button" id="enterButton" hidden>Tap to begin</button>
         </div>
     </div>
+    <button type="button" id="skipButton" hidden><span>Skip</span></button>
 
     <header class="topbar">
         <button type="button" id="menuButton" class="tool duel-only">

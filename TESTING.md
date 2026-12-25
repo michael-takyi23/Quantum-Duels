@@ -3,7 +3,12 @@
 Open the live site (or `index.html`) and tick each box as you test. Open the browser console (F12) and check that no red errors appear during any test.
 
 ## 1. Page load
-- [ ] Loading screen with a progress bar shows, then disappears (within 4 seconds at most)
+- [ ] Loading screen with a progress bar shows, then "Tap to begin" appears (within 4 seconds at most)
+- [ ] After the tap, the opening plays with sound: the floor forms, the logo is built from light, the five moves appear, Start duel lights up
+- [ ] Tapping anywhere during the opening skips it, fades its sound, and does not start a duel by accident
+- [ ] With sound off, the opening starts without asking for a tap
+- [ ] With "reduce motion" on, the title screen appears straight away
+- [ ] "Main menu" returns to the title screen without playing the opening again
 - [ ] Title screen shows the logo, the ring of five moves, the difficulty choice and Start duel
 - [ ] Start duel opens the arena with five cards and the scoreboard
 - [ ] Scoreboard starts at Points 0, Streak 0 and three lit orbs under Rounds left

@@ -165,8 +165,71 @@ body::after {
     pointer-events: none;
 }
 
+/* The tap observes the particle, and it collapses */
 #curtain-raiser.is-done img {
-    transform: scale(2.6);
+    transform: scale(0);
+}
+
+#curtain-raiser.is-done .curtain > :not(img) {
+    opacity: 0;
+}
+
+#curtain-raiser.is-loaded {
+    cursor: pointer;
+}
+
+#curtain-raiser.is-loaded :is(.load-text, .load-track) {
+    display: none;
+}
+
+#enterButton {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+    text-shadow: -10px 0 26px var(--you), 10px 0 26px var(--rival);
+    cursor: pointer;
+    animation: breathe 2s ease-in-out infinite;
+}
+
+#enterButton[hidden],
+#skipButton[hidden] {
+    display: none;
+}
+
+/* Covers the screen, so a tap anywhere skips the opening */
+#skipButton {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#skipButton:focus-visible {
+    outline: 0;
+}
+
+#skipButton span {
+    position: absolute;
+    right: 18px;
+    top: calc(18px + env(safe-area-inset-top));
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+#skipButton:is(:hover, :focus-visible) span {
+    color: var(--text);
+    outline: 1px solid var(--muted);
 }
 
 #curtain-raiser[hidden] {
@@ -183,7 +246,7 @@ body::after {
 .curtain img {
     width: 170px;
     animation: turn 9s linear infinite;
-    transition: transform 0.55s ease-in;
+    transition: transform 0.36s cubic-bezier(.6, -0.3, .9, .4);
 }
 
 .load-track {
@@ -558,8 +621,23 @@ body {
     opacity: 1;
 }
 
-.is-ready .ring-wrap {
-    animation: unfold 0.9s var(--glide);
+/* The opening, in time with fx.js and the sound: logo 1.95 s, moves 2.2 s, Start duel 2.95 s */
+.is-opening #logo          { animation: materialise 0.7s ease-out 1.75s backwards; }
+.is-opening .tagline       { animation: rise 0.5s var(--glide) 2.25s backwards; }
+.is-opening #levels        { animation: rise 0.5s var(--glide) 2.5s backwards; }
+.is-opening #startButton   { animation: ignite 0.6s var(--glide) 2.85s backwards; }
+.is-opening .title-best,
+.is-opening #ringHint,
+.is-opening #ring svg,
+.is-opening .topbar        { animation: fade 0.5s 2.9s backwards; }
+.is-opening #ring button   { animation: appear 0.45s var(--spring) calc(2.2s + var(--order) * 0.11s) backwards; }
+
+/* Skip leaves before the top buttons arrive in its place */
+.is-opening #skipButton span { animation: fade 0.3s 2.55s reverse forwards; }
+
+/* Start duel keeps glowing while it waits */
+.is-ready:not(.is-opening) #startButton:not(:hover, :active) {
+    animation: glow 2.6s ease-in-out infinite;
 }
 
 /* ---------- The duel ---------- */
@@ -1181,7 +1259,10 @@ dialog h2 {
 @keyframes stamp   { from { transform: scale(2.1); opacity: 0; } }
 @keyframes arrive  { from { transform: translateY(40px) scale(0.92); opacity: 0; } }
 @keyframes badge   { from { transform: translateX(-50%) scale(0) rotate(-12deg); } }
-@keyframes unfold  { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } }
+@keyframes appear  { from { scale: 0; opacity: 0; } }
+@keyframes materialise { from { opacity: 0; filter: blur(7px) brightness(2.2); } }
+@keyframes ignite  { 0% { opacity: 0; scale: 0.7; filter: brightness(3); } 60% { opacity: 1; filter: brightness(1.7); } }
+@keyframes glow    { 50% { box-shadow: 0 6px 0 #0F6E80, 0 10px 70px 4px rgba(79, 227, 240, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.7); } }
 
 @keyframes split {
     0%, 44%, 60%, 100% { transform: translateX(var(--shift)); }
