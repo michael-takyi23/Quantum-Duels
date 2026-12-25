@@ -3,14 +3,15 @@
 Open the live site (or `index.html`) and tick each box as you test. Open the browser console (F12) and check that no red errors appear during any test.
 
 ## 1. Page load
-- [ ] Intro curtain shows, then disappears (within 4 seconds at most)
-- [ ] Title, logo, rules panel, five choice buttons and scoreboard are visible
+- [ ] Loading screen with a progress bar shows, then disappears (within 4 seconds at most)
+- [ ] Title screen shows the logo, the ring of five moves, the difficulty choice and Start duel
+- [ ] Start duel opens the arena with five cards and the scoreboard
 - [ ] Scoreboard starts at Points 0, Streak 0 and three lit orbs under Rounds left
-- [ ] Both image slots show the placeholder image
+- [ ] Both pods show the unmeasured particle
 - [ ] Console has no errors and no 404s for images, fonts or icons
 
 ## 2. Rules and result messages
-Play until you have seen each result (you can test faster by repeating one move). Each win message should match the rules panel.
+Play until you have seen each result (you can test faster by repeating one move). Each win message should match How to play.
 
 **Your move wins (Duel Outcome: You Prevailed!)**
 - [ ] Quantum Rock vs Superposition Scissors → "Quantum Rock crushes Superposition Scissors"
@@ -40,10 +41,11 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Image alt text updates (right-click the image, or check in dev tools)
 
 ## 4. Game over and reset
-- [ ] After the third defeat, the Game Over dialog opens showing the final points
+- [ ] After the third defeat, the last clash plays, then the Game Over dialog opens (about 1.5 seconds later) showing the final points
 - [ ] All three orbs are dark behind the dialog
 - [ ] Choice buttons cannot be used while the dialog is open
 - [ ] "Play again" closes the dialog and resets points to 0 and rounds to 3
+- [ ] "Main menu" goes back to the title screen and resets the game
 - [ ] Pressing Esc on the dialog also resets the game
 - [ ] After reset: names show "—", images show the placeholder, outcome and message are empty
 - [ ] The computer's memory resets too: after a restart, the first round feels random again
@@ -60,18 +62,19 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Tap moves very fast many times: taps during a reveal are ignored, only one round is counted per reveal, and rounds never go below 0
 - [ ] Refresh the page in the middle of a game: it starts fresh with 0 points and 3 rounds
 - [ ] Rename or remove one image on purpose: the game keeps working and the console shows only a 404 for that image
-- [ ] The page makes no requests to kit.fontawesome.com (the move icons are built into the page)
 - [ ] Turn on airplane mode after the page has loaded: every move image still appears (they are preloaded)
 
-## 7. Rules panel
-- [ ] "Game Rules" opens and closes when tapped or clicked
+## 7. How to play
+- [ ] "How to play" opens from the title screen and during a duel, and closes with "Got it", Esc or a tap outside
 - [ ] It also works with the keyboard (Tab to it, Enter or Space)
 - [ ] All five rule lines match the result messages in section 2
+- [ ] Tapping a move in the title ring draws arrows to the two moves it beats; tapping it again clears them
+- [ ] With a mouse, hovering a card marks the moves it beats (green) and the moves that beat it (red)
 
 ## 8. Layout and devices
-- [ ] Desktop (1200px wide): choices centred, results side by side, scoreboard stays at the bottom
+- [ ] Desktop: the whole duel fits on the screen without scrolling
 - [ ] Tablet (768px): no horizontal scrolling
-- [ ] Phone (360px wide): buttons fit the screen, images do not overflow, scoreboard readable
+- [ ] Phone (360px wide): all five cards sit in one row and the duel fits without scrolling
 - [ ] Rotate the phone: the layout still works
 - [ ] Browsers: Chrome, Firefox, Safari, Edge (latest versions)
 
@@ -79,8 +82,8 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Tab through the page: every button and the difficulty menu show a visible focus outline
 - [ ] The game can be played with the keyboard only (Tab + Enter)
 - [ ] With a screen reader (VoiceOver or TalkBack), results and scores are announced after each round
-- [ ] Turn on "reduce motion" in your device settings: the bouncing images and breathing heading stop moving
-- [ ] Text is readable against the background (yellow, aqua and white on dark panels)
+- [ ] Turn on "reduce motion" in your device settings: the floor, the objects and the logo stop moving
+- [ ] Text is readable against the background (also over the moving floor)
 
 ## 10. Sound effects
 - [ ] Nothing plays before the first tap on the page
@@ -100,7 +103,7 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Volume is comfortable and not startling on phone speakers and headphones (the game over drone is the loudest sound)
 
 ## 11. Difficulty levels
-- [ ] The Difficulty menu in the header shows Easy, Normal and Hard, with Normal selected on the first visit
+- [ ] The title screen offers Easy, Normal and Hard, with Normal selected on the first visit, and the menu in the duel shows the same level
 - [ ] Changing the level starts a fresh game: points 0, rounds 3, empty names and images
 - [ ] Refresh the page: the chosen level is remembered
 - [ ] Spam one move (for example Superposition Scissors) on Easy, then Hard: it should be much easier to keep winning on Easy
@@ -145,7 +148,17 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] iPhone Safari, Share > "Add to Home Screen": the app icon appears
 - [ ] After a new commit, a normal refresh shows the new version (the CSS and JS links carry a version number)
 
-## 16. After deploying
+## 16. Visual effects
+- [ ] The chosen object flies from its card to your pod
+- [ ] Each of the ten results in section 2 has a clash that fits its verb (shatter, slice, cover, dissolve, swallow, sink)
+- [ ] The beaten object returns as a dim grey echo
+- [ ] A win sends light from the clash to Points; from 3 wins in a row "3 in a row" appears
+- [ ] The last round turns the remaining orb and the screen edges red
+- [ ] Play fast, tapping as soon as each result appears: nothing is left stuck on the screen
+- [ ] Leave the tab and come back: the floor carries on moving
+- [ ] An older phone still responds quickly to taps
+
+## 17. After deploying
 - [ ] Hard refresh the live site (Ctrl+Shift+R) so you are not seeing cached files
 - [ ] Repeat sections 1, 2 and 4 on the live GitHub Pages site
 - [ ] Check the repository README matches what the game now does
@@ -153,4 +166,5 @@ Play until you have seen each result (you can test faster by repeating one move)
 ## Bug log
 | Date | What happened | Steps to repeat | Fixed? |
 | --- | --- | --- | --- |
+| 25 Dec 2026 | Half of a sliced object stayed on the screen | Win with Superposition Scissors, then play on | Yes |
 |  |  |  |  |

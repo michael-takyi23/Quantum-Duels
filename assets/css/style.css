@@ -1,17 +1,18 @@
 /* =========================================================
-   Quantum Duels – arena design
-   Two sides, two colours: cyan is you, magenta is the opponent.
+   Quantum Duels – the collapse chamber
+   Cyan is always you, magenta is always the opponent.
+   Each move carries its own light (--hue) wherever it appears.
    ========================================================= */
 
 :root {
-    --void: #0E0B1F;        /* page background */
-    --panel: #18132F;       /* raised surfaces */
-    --panel-hi: #221B42;    /* hover / pressed surfaces */
-    --line: #322A5C;        /* hairlines and borders */
-    --text: #ECE9FF;
-    --muted: #A39CCF;
-    --you: #4FE3F0;         /* player side */
-    --rival: #FF5CC8;       /* opponent side */
+    --void: #0A0718;
+    --panel: rgba(27, 20, 58, 0.72);
+    --panel-solid: #171030;
+    --line: rgba(163, 150, 230, 0.24);
+    --text: #F1EEFF;
+    --muted: #B4ACDD;
+    --you: #4FE3F0;
+    --rival: #FF5CC8;
     --win: #5CF29A;
     --lose: #FF6B6B;
     --tie: #FFD45C;
@@ -19,10 +20,16 @@
     --display: 'Unbounded', system-ui, sans-serif;
     --body: 'Manrope', system-ui, sans-serif;
 
-    --radius-lg: 22px;
-    --radius-md: 14px;
-    --gutter: clamp(16px, 4vw, 32px);
+    --spring: cubic-bezier(.2, 1.3, .4, 1);
+    --glide: cubic-bezier(.2, .8, .2, 1);
+    --object: min(43vw, 31svh, 380px);
 }
+
+[data-choice="quantumRock"]           { --hue: #A070FF; }
+[data-choice="photonPaper"]           { --hue: #FFC94D; }
+[data-choice="superpositionScissors"] { --hue: #FF8A4C; }
+[data-choice="entangledLizard"]       { --hue: #5CF096; }
+[data-choice="spockWaveFunction"]     { --hue: #5C96FF; }
 
 *,
 *::before,
@@ -36,24 +43,32 @@ html {
 
 body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: hidden;
     font-family: var(--body);
-    font-size: 1rem;
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--text);
-    background-color: var(--void);
-    /* Faint dot lattice, with a cyan glow on the player's side and magenta on the opponent's */
-    background-image:
-        radial-gradient(circle at 15% 20%, rgba(79, 227, 240, 0.10), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(255, 92, 200, 0.10), transparent 40%),
-        radial-gradient(rgba(236, 233, 255, 0.06) 1px, transparent 1px);
-    background-size: auto, auto, 22px 22px;
-    background-attachment: fixed;
+    /* Shown when WebGL is not available */
+    background:
+        radial-gradient(60vw 30vh at 22% 82%, rgba(79, 227, 240, 0.26), transparent),
+        radial-gradient(60vw 30vh at 78% 82%, rgba(255, 92, 200, 0.26), transparent),
+        linear-gradient(#0A0718, #150E30 58%, #0A0718 60%) fixed;
+    -webkit-tap-highlight-color: transparent;
 }
 
 img {
     display: block;
     max-width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+p,
+h1,
+h2,
+fieldset {
+    margin: 0;
 }
 
 button,
@@ -62,89 +77,193 @@ select {
     color: inherit;
 }
 
+button {
+    touch-action: manipulation; /* no double-tap zoom when tapping fast */
+}
+
 :focus-visible {
     outline: 3px solid var(--tie);
     outline-offset: 3px;
 }
 
-/* ---------- Intro curtain ---------- */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Scenery ---------- */
+#field,
+#sparks {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#field {
+    z-index: -1;
+    display: none;
+}
+
+.has-field #field {
+    display: block;
+}
+
+#sparks {
+    z-index: 30;
+}
+
+/* The object flying from its card to the pod */
+.fly {
+    position: fixed;
+    z-index: 25;
+    top: 0;
+    left: 0;
+    max-width: none;
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* Last round: the edges of the chamber warn you */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 120px 10px rgba(255, 70, 90, 0.42);
+    transition: opacity 0.6s;
+}
+
+.last-round[data-scene="duel"]::after {
+    opacity: 1;
+    animation: warn 1.8s ease-in-out infinite;
+}
+
+/* ---------- Loading ---------- */
 #curtain-raiser {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    z-index: 100;
     display: grid;
     place-items: center;
     background: var(--void);
+    transition: opacity 0.55s var(--glide);
+}
+
+#curtain-raiser.is-done {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#curtain-raiser.is-done img {
+    transform: scale(2.6);
 }
 
 #curtain-raiser[hidden] {
     display: none;
 }
 
-.curtain span {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(1.6rem, 6vw, 2.6rem);
+.curtain {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    color: var(--muted);
+}
+
+.curtain img {
+    width: 170px;
+    animation: turn 9s linear infinite;
+    transition: transform 0.55s ease-in;
+}
+
+.load-track {
+    width: 190px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+#loadBar {
+    height: 100%;
     background: linear-gradient(90deg, var(--you), var(--rival));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: pulse 1.6s ease-in-out infinite;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s;
 }
 
 /* ---------- Top bar ---------- */
 .topbar {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: 24px var(--gutter) 8px;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 20;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
+    padding: calc(12px + env(safe-area-inset-top)) clamp(12px, 3vw, 32px) 0;
 }
 
-#logo {
-    margin: 0;
+.brand {
     font-family: var(--display);
     font-weight: 700;
-    font-size: clamp(1.6rem, 4.5vw, 2.4rem);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    background: linear-gradient(90deg, var(--you), var(--rival));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-.tagline {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 0.95rem;
+    font-size: 1rem;
 }
 
 .settings {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    margin-left: auto;
 }
 
 .settings label {
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
 }
 
-#difficulty,
-#soundToggle {
-    height: 40px;
+.tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
     padding: 0 16px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 14px;
     background-color: var(--panel);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s var(--spring);
+}
+
+.tool:hover {
+    border-color: var(--muted);
+    background-color: rgba(58, 44, 116, 0.85);
+}
+
+.tool:active {
+    transform: scale(0.94);
+}
+
+.tool svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 #difficulty {
@@ -157,163 +276,322 @@ select {
     background-repeat: no-repeat;
 }
 
-#difficulty:hover,
-#soundToggle:hover {
-    border-color: var(--muted);
+#difficulty option {
+    background: var(--panel-solid);
 }
 
-#soundToggle[aria-pressed="true"] {
-    border-color: var(--you);
-    color: var(--you);
+#soundToggle .muted,
+#soundToggle[aria-pressed="false"] .waves {
+    display: none;
 }
 
-/* ---------- Stage ---------- */
-.stage {
-    max-width: 1040px;
+#soundToggle[aria-pressed="false"] .muted {
+    display: inline;
+}
+
+#soundToggle[aria-pressed="false"] {
+    color: var(--muted);
+}
+
+[data-scene="title"] .duel-only {
+    display: none;
+}
+
+/* ---------- Scenes ---------- */
+#title,
+#duel {
+    grid-area: 1 / 1;
+    transition: opacity 0.45s, transform 0.6s var(--glide);
+}
+
+body {
+    display: grid;
+}
+
+/* The scene that is off stage takes no space, so it can never cause scrolling */
+[data-scene="title"] #duel,
+[data-scene="duel"] #title {
+    position: fixed;
+    inset: 0;
+    height: 100svh;
+    overflow: hidden;
+    transition: opacity 0.45s, transform 0.6s var(--glide), visibility 0s 0.6s;
+}
+
+[data-scene="title"] #duel {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.86) translateY(6vh);
+}
+
+[data-scene="duel"] #title {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.5);
+}
+
+/* ---------- Title screen ---------- */
+#title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(16px, 4vw, 64px);
+    width: min(100%, 1240px);
+    min-height: 100svh;
     margin: 0 auto;
-    padding: 16px var(--gutter) 48px;
-    display: grid;
-    gap: 20px;
+    padding: 72px clamp(18px, 5vw, 56px) 28px;
 }
 
-/* ---------- Arena: the centrepiece ---------- */
-.arena {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: start;
-    gap: clamp(12px, 3vw, 32px);
-    padding: clamp(20px, 4vw, 40px);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, var(--panel), rgba(24, 19, 47, 0.6));
-}
-
-.fighter {
-    text-align: center;
-    min-width: 0;
-}
-
-.fighter-label {
-    margin: 0 0 12px;
+/* Two misaligned copies of the name settle into one: superposition, then collapse */
+#logo {
+    position: relative;
+    width: fit-content;
     font-family: var(--display);
-    font-weight: 500;
+    font-weight: 700;
+    font-size: clamp(2.5rem, 6.4vw, 5.2rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    isolation: isolate;
+}
+
+#logo::before,
+#logo::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    animation: split 7s ease-in-out infinite;
+}
+
+#logo::before {
+    color: var(--you);
+    --shift: -0.075em;
+}
+
+#logo::after {
+    color: var(--rival);
+    --shift: 0.075em;
+}
+
+.tagline {
+    margin-top: 18px;
+    max-width: 26ch;
+    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+    color: var(--muted);
+}
+
+#levels {
+    display: inline-flex;
+    margin-top: 30px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+}
+
+#levels legend {
+    position: absolute;
+    clip: rect(0, 0, 0, 0);
+}
+
+#levels input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#levels span {
+    display: block;
+    padding: 11px 22px;
+    border-radius: 13px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.25s;
+}
+
+#levels span:hover {
+    color: var(--text);
+}
+
+#levels input:checked + span {
+    color: var(--void);
+    background: var(--text);
+}
+
+#levels input:focus-visible + span {
+    outline: 3px solid var(--tie);
+    outline-offset: 2px;
+}
+
+.cta {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    min-height: 60px;
+    padding: 0 38px;
+    border: 0;
+    border-radius: 20px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.08rem;
+    color: #06131A;
+    background: linear-gradient(180deg, #A9F8FF, var(--you) 45%, #22B7CC);
+    box-shadow: 0 6px 0 #0F6E80, 0 18px 44px -8px rgba(79, 227, 240, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    transition: transform 0.18s var(--spring), box-shadow 0.18s, filter 0.2s;
+}
+
+.cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%);
+    transform: translateX(-100%);
+    animation: glint 4.5s ease-in-out infinite;
+}
+
+.cta:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 0 #0F6E80, 0 24px 56px -8px rgba(79, 227, 240, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.cta:active {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 #0F6E80, 0 8px 24px -8px rgba(79, 227, 240, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+#startButton {
+    margin-top: 22px;
+}
+
+.title-best {
+    margin-top: 22px;
+    color: var(--text);
+    text-shadow: 0 0 12px var(--void), 0 0 4px var(--void);
     font-size: 0.95rem;
 }
 
-.fighter-you .fighter-label { color: var(--you); }
-.fighter-rival .fighter-label { color: var(--rival); }
+.title-best strong {
+    color: var(--text);
+    font-family: var(--display);
+}
 
-.fighter-frame {
-    width: min(100%, 240px);
+.ring-wrap {
+    justify-self: center;
+    width: min(100%, 72svh, 600px);
+}
+
+#ring {
+    position: relative;
     aspect-ratio: 1;
-    margin: 0 auto;
-    padding: 6px;
-    border-radius: var(--radius-lg);
-    background: var(--void);
-    border: 2px solid currentColor;
 }
 
-.fighter-you .fighter-frame {
-    color: var(--you);
-    box-shadow: 0 0 40px -12px var(--you);
-}
-
-.fighter-rival .fighter-frame {
-    color: var(--rival);
-    box-shadow: 0 0 40px -12px var(--rival);
-}
-
-.fighter-frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: calc(var(--radius-lg) - 6px);
-}
-
-.fighter-pick {
-    margin: 12px 0 0;
-    font-weight: 700;
-    font-size: 1.05rem;
-    min-height: 1.6em;
-}
-
-.verdict {
-    align-self: center;
-    width: clamp(120px, 22vw, 220px);
-    text-align: center;
-}
-
-.vs {
-    display: block;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(2rem, 6vw, 3.5rem);
-    line-height: 1;
-    background: linear-gradient(90deg, var(--you), var(--rival));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-#duelOutcome {
-    margin: 14px 0 6px;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(0.9rem, 2.2vw, 1.15rem);
-    min-height: 1.4em;
-}
-
-#duelReason {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.9rem;
-    min-height: 2.8em;
-}
-
-.outcome-win  { color: var(--win); }
-.outcome-lose { color: var(--lose); }
-.outcome-tie  { color: var(--tie); }
-.outcome-pending { color: var(--muted); }
-
-/* Reveal: the opponent's card flickers in "superposition" before it collapses */
-.arena.is-revealing .fighter-rival .fighter-frame {
-    animation: superposition 0.14s steps(2) infinite;
-}
-
-.arena.is-revealing .fighter-rival .fighter-frame img {
-    filter: blur(1.5px) saturate(1.6);
-    opacity: 0.85;
-}
-
-/* Text that only screen readers announce */
-.sr-only {
+#ring svg {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    inset: 0;
+    overflow: visible;
+}
+
+#ring line {
+    stroke: rgba(180, 172, 221, 0.2);
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    transition: stroke 0.25s;
+}
+
+#ring marker path {
+    fill: context-stroke;
+}
+
+#ring line.is-on {
+    stroke: var(--hue);
+    stroke-width: 1.1;
+    stroke-dasharray: 1;
+    marker-end: url(#tip);
+    animation: draw 0.4s var(--glide);
+}
+
+#ring button {
+    position: absolute;
+    width: 29%;
     padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
     border: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 34%, transparent), transparent);
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    transition: opacity 0.3s, transform 0.35s var(--spring);
+}
+
+#ring button img {
+    animation: bob 5s ease-in-out infinite;
+    animation-delay: calc(var(--order) * -1.1s);
+}
+
+#ring button:hover,
+#ring .is-picked {
+    transform: translate(-50%, -50%) scale(1.16);
+}
+
+#ring.has-pick button:not(.is-picked, .is-prey) {
+    opacity: 0.28;
+}
+
+#ringHint {
+    min-height: 1.5em;
+    text-align: center;
+    font-weight: 600;
+    text-shadow: 0 0 12px var(--void), 0 0 4px var(--void);
+}
+
+/* Entrance, once the images are in */
+.title-copy > *,
+.ring-wrap {
+    opacity: 0;
+}
+
+.is-ready .title-copy > *,
+.is-ready .ring-wrap {
+    opacity: 1;
+}
+
+.is-ready .ring-wrap {
+    animation: unfold 0.9s var(--glide);
+}
+
+/* ---------- The duel ---------- */
+#duel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(100%, 1280px);
+    overflow-x: clip; /* the pods' ripples may reach past a narrow screen */
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: calc(66px + env(safe-area-inset-top)) clamp(10px, 2.5vw, 32px) calc(14px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Scoreboard ---------- */
 .scoreboard {
+    justify-self: center;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
+    width: min(100%, 620px);
+    padding: 8px 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: 20px;
     background: var(--panel);
-    overflow: hidden;
+    box-shadow: 0 18px 40px -22px #000, inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .stat {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 14px 8px;
+    gap: 1px;
+    padding: 0 4px;
 }
 
 .stat + .stat {
@@ -321,316 +599,816 @@ select {
 }
 
 .stat-value {
+    display: block;
     font-family: var(--display);
     font-weight: 700;
-    font-size: clamp(1.4rem, 4vw, 1.9rem);
-    line-height: 1.2;
+    font-size: clamp(1.25rem, 3.4vw, 1.7rem);
+    line-height: 1.3;
     font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
 }
 
-/* A streak of 3 or more lights up in the player's colour */
-.stat.is-hot .stat-value {
+.stat-points .stat-value {
     color: var(--you);
-    text-shadow: 0 0 18px rgba(79, 227, 240, 0.6);
 }
 
 .stat-label {
     color: var(--muted);
-    font-size: 0.85rem;
-    text-align: center;
+    font-size: 0.78rem;
+    white-space: nowrap;
 }
 
-/* Rounds left as glowing orbs ("lives") */
+/* A streak of 3 or more burns gold */
+.stat.is-hot .stat-value {
+    color: var(--tie);
+    text-shadow: 0 0 22px rgba(255, 180, 60, 0.9);
+    animation: flame 0.9s ease-in-out infinite alternate;
+}
+
+/* Rounds left as energy cells */
 .lives {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    height: 1.2em;
+    gap: 9px;
+    height: 1.3em;
 }
 
 .orb {
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #FFFFFF, var(--you) 45%, #1C8F9A);
-    box-shadow: 0 0 12px rgba(79, 227, 240, 0.7);
-    transition: background-color 0.3s, box-shadow 0.3s;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--you) 42%, #127585);
+    box-shadow: 0 0 14px rgba(79, 227, 240, 0.8);
+}
+
+.last-round .orb:not(.is-lost) {
+    background: radial-gradient(circle at 35% 30%, #fff, var(--lose) 45%, #8A1F2C);
+    box-shadow: 0 0 16px rgba(255, 90, 100, 0.95);
 }
 
 .orb.is-lost {
-    background: transparent;
+    background: rgba(0, 0, 0, 0.3);
     border: 2px solid var(--line);
     box-shadow: none;
 }
 
 .orb.just-lost {
-    animation: orb-lost 0.55s ease-out;
+    animation: orb-lost 0.6s ease-out;
 }
 
-/* ---------- Moves ---------- */
-.moves h2 {
-    margin: 4px 0 12px;
+/* ---------- Arena ---------- */
+.arena {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, min(36vw, 460px)) minmax(0, 1fr);
+    align-items: center;
+    padding: 10px 0;
+}
+
+.fighter {
+    position: relative;
+    display: grid;
+    justify-items: center;
+}
+
+.fighter-label {
     font-family: var(--display);
     font-weight: 500;
-    font-size: 1rem;
-    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.fighter-you   { --side: var(--you); --glow: 79, 227, 240; }
+.fighter-rival { --side: var(--rival); --glow: 255, 92, 200; }
+.fighter-label { color: var(--side); }
+
+.fighter-frame {
+    position: relative;
+    width: var(--object);
+    padding-bottom: calc(var(--object) * 0.12);
+}
+
+.mover {
+    position: relative;
+    z-index: 2;
+}
+
+.floater {
+    animation: hover 4.6s ease-in-out infinite;
+}
+
+.fighter-rival .floater {
+    animation-delay: -2.3s;
+}
+
+.fighter-frame img {
+    width: 100%;
+}
+
+/* The opponent's object faces the player */
+.fighter-rival img {
+    transform: scaleX(-1);
+}
+
+/* The pod: rings of light lying on the floor, and the beam that holds the object up */
+.pad {
+    position: absolute;
+    z-index: 1;
+    left: 4%;
+    right: 4%;
+    bottom: 0;
+    height: calc(var(--object) * 0.25);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(var(--glow), 0.5) 26%, rgba(var(--glow), 0.12) 62%, transparent 72%);
+    border: 2px solid rgba(var(--glow), 0.9);
+    box-shadow: 0 0 34px rgba(var(--glow), 0.55), inset 0 0 26px rgba(var(--glow), 0.5);
+}
+
+.pad::before,
+.pad::after {
+    content: '';
+    position: absolute;
+    inset: 17% 14%;
+    border-radius: 50%;
+    border: 2px dashed rgba(var(--glow), 0.75);
+}
+
+.pad::after {
+    inset: -13% -8%;
+    border: 1px solid rgba(var(--glow), 0.38);
+    animation: ripple 2.8s ease-out infinite;
+}
+
+.beam {
+    position: absolute;
+    z-index: 1;
+    left: 12%;
+    right: 12%;
+    bottom: calc(var(--object) * 0.12);
+    height: 78%;
+    background: linear-gradient(0deg, rgba(var(--glow), 0.34), rgba(var(--glow), 0.05) 62%, transparent);
+    clip-path: polygon(12% 100%, 88% 100%, 100% 0, 0 0);
+    animation: breathe 3.6s ease-in-out infinite;
+}
+
+.fighter-pick {
+    min-height: 1.5em;
+    margin-top: 10px;
+    font-weight: 700;
+    font-size: clamp(0.92rem, 1.5vw, 1.12rem);
     text-align: center;
+    text-shadow: 0 2px 12px var(--void);
+}
+
+.is-incoming .mover {
+    opacity: 0;
+}
+
+/* The opponent is in every state at once until it is observed */
+.is-revealing .fighter-rival img {
+    filter: drop-shadow(-14px 0 0 rgba(79, 227, 240, 0.5)) drop-shadow(14px 0 0 rgba(255, 92, 200, 0.5)) brightness(1.5) saturate(1.3);
+    opacity: 0.75;
+}
+
+.is-revealing .fighter-rival .mover {
+    animation: jitter 0.12s steps(2) infinite;
+}
+
+.is-revealing .fighter-rival .beam {
+    animation-duration: 0.18s;
+}
+
+.is-victor .pad {
+    box-shadow: 0 0 70px rgba(var(--glow), 0.95), inset 0 0 40px rgba(var(--glow), 0.9);
+}
+
+.is-victor .fighter-pick {
+    color: var(--side);
+}
+
+.is-beaten .floater {
+    animation-play-state: paused;
+}
+
+.is-beaten img {
+    filter: grayscale(0.85) brightness(0.62);
+    opacity: 0.5;
+}
+
+.is-beaten .pad,
+.is-beaten .beam {
+    opacity: 0.28;
+}
+
+.is-beaten .fighter-pick {
+    color: var(--muted);
+}
+
+.pad,
+.beam,
+.fighter-frame img {
+    transition: opacity 0.35s, box-shadow 0.35s, filter 0.35s;
+}
+
+.is-revealing .fighter-frame img {
+    transition: none;
+}
+
+/* ---------- Verdict ---------- */
+.verdict {
+    position: relative;
+    z-index: 4;
+    text-align: center;
+    text-shadow: 0 2px 18px var(--void), 0 0 40px var(--void);
+}
+
+.vs {
+    display: block;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    line-height: 1;
+    opacity: 0.9;
+    transition: opacity 0.2s, transform 0.3s var(--glide);
+}
+
+.verdict:has(#duelOutcome:not(:empty)) .vs {
+    opacity: 0.32;
+    transform: scale(0.62);
+}
+
+#duelOutcome {
+    min-height: 1.15em;
+    margin-top: 6px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+    line-height: 1.12;
+}
+
+#duelReason {
+    min-height: 2.9em;
+    margin-top: 10px;
+    font-weight: 600;
+    font-size: clamp(0.92rem, 1.4vw, 1.05rem);
+}
+
+.outcome-win,
+.outcome-lose,
+.outcome-tie {
+    animation: stamp 0.42s var(--spring) 0.34s backwards;
+}
+
+.outcome-win     { color: var(--win); }
+.outcome-lose    { color: var(--lose); }
+.outcome-tie     { color: var(--tie); }
+.outcome-pending { color: var(--muted); font-size: 1.05rem !important; }
+
+.outcome-win + #duelReason,
+.outcome-lose + #duelReason,
+.outcome-tie + #duelReason {
+    animation: rise 0.4s var(--glide) 0.52s backwards;
+}
+
+/* Big moments: "4 in a row", "New best" */
+#callout {
+    position: absolute;
+    z-index: 6;
+    left: 50%;
+    top: 4%;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 4.4vw, 3rem);
+    white-space: nowrap;
+    color: var(--tie);
+    text-shadow: 0 0 34px rgba(255, 170, 40, 0.8), 0 3px 0 #7A4300;
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+#callout.is-on {
+    animation: callout 1.7s var(--glide) 0.35s backwards;
+}
+
+/* ---------- Cards ---------- */
+.moves h2 {
+    margin-bottom: 10px;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 1rem;
+    text-align: center;
+    color: var(--text);
+    text-shadow: 0 1px 10px var(--void);
 }
 
 #choices {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(5, minmax(0, 176px));
+    justify-content: center;
+    gap: clamp(6px, 1.2vw, 14px);
+    perspective: 900px;
 }
 
 #choices button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 116px;
-    padding: 16px 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--panel);
-    font-weight: 700;
-    font-size: 0.95rem;
-    line-height: 1.25;
-    text-align: center;
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
     cursor: pointer;
-    touch-action: manipulation; /* no double-tap zoom when tapping fast */
-    transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
-.move-icon {
-    width: 1.9rem;
-    height: 1.9rem;
-    color: var(--you);
+.card-face {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 8px 8px 14px;
+    border-radius: 22px;
+    border: 1px solid color-mix(in srgb, var(--hue) 42%, transparent);
+    background:
+        radial-gradient(90% 62% at 50% 34%, color-mix(in srgb, var(--hue) 40%, transparent), transparent),
+        linear-gradient(180deg, rgba(48, 36, 100, 0.94), rgba(18, 12, 42, 0.96));
+    box-shadow: 0 5px 0 rgba(6, 4, 16, 0.9), 0 18px 34px -14px #000, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.25s var(--glide), box-shadow 0.25s, border-color 0.25s, opacity 0.25s;
 }
 
-#choices.is-revealing button {
-    opacity: 0.55;
-    cursor: progress;
+.card-face img {
+    width: min(100%, 124px);
+    filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45));
+    transition: transform 0.35s var(--spring), opacity 0.2s;
+}
+
+.card-name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(0.78rem, 1.3vw, 1.02rem);
+    line-height: 1.25;
+}
+
+.card-name small {
+    display: block;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--muted);
 }
 
 @media (hover: hover) {
-    #choices button:hover {
-        border-color: var(--you);
-        background: var(--panel-hi);
-        box-shadow: 0 0 24px -10px var(--you);
+    #choices button:hover .card-face {
+        transform: translateY(-14px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+        border-color: var(--hue);
+        box-shadow: 0 5px 0 rgba(6, 4, 16, 0.9), 0 30px 60px -12px color-mix(in srgb, var(--hue) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    #choices button:hover img {
+        transform: translateY(-12px) scale(1.2);
     }
 }
 
-#choices button:active {
-    transform: scale(0.97);
+#choices button:active .card-face {
+    transform: translateY(5px) scale(0.97);
+    box-shadow: 0 0 0 rgba(6, 4, 16, 0.9), 0 0 40px -4px var(--hue), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition-duration: 0.06s;
 }
 
-/* ---------- Rules ---------- */
-#rules {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--panel);
-}
+/* While a card is hovered or focused: what it beats (green) and what beats it (red) */
+#choices .is-prey .card-face   { border-color: var(--win); }
+#choices .is-threat .card-face { border-color: var(--lose); }
 
-#rules summary {
-    padding: 16px 20px;
+#choices .is-prey::after,
+#choices .is-threat::after {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    padding: 2px 10px;
+    border-radius: 9px;
     font-weight: 700;
-    cursor: pointer;
-    list-style-position: inside;
+    font-size: 0.75rem;
+    color: var(--void);
+    transform: translateX(-50%);
+    animation: rise 0.22s var(--glide);
 }
 
-#rules p {
-    margin: 0 20px 12px;
+#choices .is-prey::after   { content: 'Beaten'; background: var(--win); }
+#choices .is-threat::after { content: 'Danger'; background: var(--lose); }
+
+#choices .is-played img {
+    opacity: 0;
+    transition: none;
+}
+
+#choices.is-revealing button {
+    cursor: progress;
+}
+
+#choices.is-revealing button:not(.is-played) .card-face {
+    opacity: 0.5;
+}
+
+/* Cards are dealt in when the duel starts */
+[data-scene="duel"] #choices button {
+    animation: deal 0.55s var(--glide) backwards;
+}
+
+[data-scene="duel"] #choices button:nth-child(1) { animation-delay: 0.16s; }
+[data-scene="duel"] #choices button:nth-child(2) { animation-delay: 0.21s; }
+[data-scene="duel"] #choices button:nth-child(3) { animation-delay: 0.26s; }
+[data-scene="duel"] #choices button:nth-child(4) { animation-delay: 0.31s; }
+[data-scene="duel"] #choices button:nth-child(5) { animation-delay: 0.36s; }
+
+/* ---------- Dialogs ---------- */
+dialog {
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    color: var(--text);
+    background: linear-gradient(180deg, #2A1F58, #130D2A);
+    box-shadow: 0 40px 120px -20px #000, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+dialog[open] {
+    animation: arrive 0.5s var(--glide);
+}
+
+dialog::backdrop {
+    background: rgba(8, 5, 20, 0.62);
+    animation: fade 0.4s;
+}
+
+dialog h2 {
+    font-family: var(--display);
+    font-size: 1.7rem;
+    line-height: 1.15;
+}
+
+#rules {
+    width: min(94vw, 620px);
+    max-height: 90svh;
+    overflow-y: auto;
+    padding: clamp(20px, 4vw, 34px);
+}
+
+#rules > p {
+    margin-top: 12px;
     color: var(--muted);
-    max-width: 70ch;
 }
 
 #rules ul {
-    margin: 0;
-    padding: 0 20px 20px 40px;
     display: grid;
-    gap: 6px;
+    gap: 8px;
+    margin: 18px 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+#rules li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 14px 4px 6px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 26%, transparent), transparent 75%);
+}
+
+#rules li img {
+    width: 58px;
+    flex: none;
 }
 
 #rules strong {
-    color: var(--you);
+    color: var(--hue);
 }
 
-/* ---------- Game-over dialog ---------- */
 #gameOver {
-    width: min(92vw, 380px);
-    padding: 32px 28px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
-    color: var(--text);
+    width: min(92vw, 440px);
+    padding: 36px 28px 30px;
     text-align: center;
-    box-shadow: 0 0 60px -20px var(--rival);
-}
-
-#gameOver::backdrop {
-    background: rgba(14, 11, 31, 0.75);
-    backdrop-filter: blur(4px);
-}
-
-#gameOver h2 {
-    margin: 0 0 8px;
-    font-family: var(--display);
-    font-size: 1.6rem;
-}
-
-#gameOver .final {
-    margin: 0 0 4px;
-    color: var(--muted);
-}
-
-#finalScore,
-#finalStreak {
-    color: var(--text);
-    font-family: var(--display);
+    overflow: visible;
 }
 
 #newBest {
-    margin: 12px 0 0;
-    color: var(--win);
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    padding: 9px 22px;
+    border-radius: 14px;
+    font-family: var(--display);
     font-weight: 700;
+    white-space: nowrap;
+    color: #3A2200;
+    background: linear-gradient(180deg, #FFEFB0, #FFC23D);
+    box-shadow: 0 12px 40px rgba(255, 190, 60, 0.6);
+    transform: translateX(-50%);
+    animation: badge 0.6s var(--spring) 0.35s backwards;
 }
 
 #newBest[hidden] {
     display: none;
 }
 
-#gameOver button {
-    margin-top: 24px;
-    height: 48px;
-    padding: 0 28px;
-    border: 0;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--you), var(--rival));
-    color: var(--void);
+.results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 22px 0 28px;
+}
+
+.final {
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.final + .final {
+    border-left: 1px solid var(--line);
+}
+
+.final strong {
+    display: block;
+    font-family: var(--display);
+    font-size: 3.4rem;
+    line-height: 1.1;
+    color: var(--text);
+}
+
+.final:first-child strong {
+    color: var(--you);
+}
+
+#gameOver form {
+    display: grid;
+    gap: 14px;
+}
+
+.ghost {
+    min-height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: transparent;
     font-weight: 700;
     cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.ghost:hover {
+    background: rgba(163, 150, 230, 0.16);
 }
 
 /* ---------- Motion ---------- */
-@keyframes pulse {
-    0%, 100% { opacity: 0.35; }
-    50%      { opacity: 1; }
-}
+@keyframes turn    { to { rotate: 360deg; } }
+@keyframes hover   { 50% { transform: translateY(-4.5%) rotate(1.6deg); } }
+@keyframes bob     { 50% { transform: translateY(-6%) rotate(2deg); } }
+@keyframes breathe { 50% { opacity: 0.55; } }
+@keyframes ripple  { from { transform: scale(0.86); opacity: 1; } to { transform: scale(1.28); opacity: 0; } }
+@keyframes jitter  { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+@keyframes warn    { 50% { opacity: 0.45; } }
+@keyframes flame   { to { text-shadow: 0 0 34px rgba(255, 150, 40, 1); } }
+@keyframes glint   { 0%, 62% { transform: translateX(-100%); } 88%, 100% { transform: translateX(100%); } }
+@keyframes fade    { from { opacity: 0; } }
+@keyframes draw    { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes deal    { from { transform: translateY(160px) rotate(8deg); opacity: 0; } }
+@keyframes rise    { from { translate: 0 12px; opacity: 0; } }
+@keyframes stamp   { from { transform: scale(2.1); opacity: 0; } }
+@keyframes arrive  { from { transform: translateY(40px) scale(0.92); opacity: 0; } }
+@keyframes badge   { from { transform: translateX(-50%) scale(0) rotate(-12deg); } }
+@keyframes unfold  { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } }
 
-@keyframes superposition {
-    0%   { box-shadow: 0 0 40px -12px var(--rival); transform: translateX(-1px); }
-    100% { box-shadow: 0 0 60px -6px var(--you); transform: translateX(1px); }
+@keyframes split {
+    0%, 44%, 60%, 100% { transform: translateX(var(--shift)); }
+    50%, 54%           { transform: translateX(0); }
 }
 
 @keyframes orb-lost {
-    0%   { transform: scale(1.5); border-color: var(--lose); box-shadow: 0 0 18px var(--lose); }
+    0%   { transform: scale(2); border-color: var(--lose); box-shadow: 0 0 24px var(--lose); }
     100% { transform: scale(1); }
+}
+
+@keyframes callout {
+    0%   { transform: translateX(-50%) scale(0.3); opacity: 0; }
+    18%  { transform: translateX(-50%) scale(1.12); opacity: 1; }
+    70%  { transform: translateX(-50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-34px); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
+    *::after,
+    ::backdrop {
         animation: none !important;
         transition: none !important;
     }
 }
 
-/* ---------- Tablet ---------- */
-@media (max-width: 760px) {
-    .topbar {
-        flex-direction: column;
-        align-items: flex-start;
+/* ---------- Laptops with little height ---------- */
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 740px) {
+    :root {
+        --object: 26svh;
     }
 
-    /* Five moves as 3 + 2 */
-    #choices {
-        grid-template-columns: repeat(6, 1fr);
+    .card-face img { width: 92px; }
+    .card-face { padding-bottom: 9px; }
+    #duelReason { min-height: 2.9em; }
+}
+
+/* ---------- Tablet and phone, upright ---------- */
+@media (max-width: 860px) {
+    .tool span,
+    .settings label,
+    .brand {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
     }
 
-    #choices button {
-        grid-column: span 2;
+    .tool {
+        justify-content: center;
+        min-width: 44px;
+        padding: 0 11px;
     }
 
-    #choices button:nth-child(4),
-    #choices button:nth-child(5) {
-        grid-column: span 3;
+    #difficulty {
+        padding: 0 34px 0 14px;
     }
 }
 
-/* ---------- Phone ---------- */
-@media (max-width: 520px) {
+@media (max-width: 860px) and (orientation: portrait) {
+    #title {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        align-content: center;
+        gap: clamp(8px, 1.7svh, 16px);
+        padding-top: 62px;
+        padding-bottom: 16px;
+    }
+
+    .title-copy {
+        display: contents;
+    }
+
+    .title-copy > * {
+        justify-self: center;
+        text-align: center;
+    }
+
+    #logo { order: 1; font-size: min(9.6vw, 4.6rem); }
+    .tagline { order: 2; margin-top: 0; max-width: none; font-size: 1rem; text-wrap: balance; }
+    .ring-wrap { order: 3; width: min(100%, 100svh - 418px, 560px); }
+    #levels { order: 4; margin-top: 4px; }
+    #startButton { order: 5; margin-top: 2px; width: min(100%, 330px); }
+    .title-best { order: 6; margin-top: 4px; }
+
     .arena {
-        padding: 18px 12px;
-        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+        align-content: center;
+        row-gap: clamp(6px, 2svh, 22px);
     }
 
-    .fighter-label {
-        font-size: 0.8rem;
-        margin-bottom: 8px;
-    }
-
-    .fighter-frame {
-        padding: 4px;
-        border-radius: var(--radius-md);
-    }
-
-    .fighter-frame img {
-        border-radius: calc(var(--radius-md) - 4px);
-    }
-
-    .fighter-pick {
-        font-size: 0.85rem;
-    }
+    .fighter-you   { grid-area: 1 / 1; }
+    .fighter-rival { grid-area: 1 / 2; }
 
     .verdict {
-        width: 92px;
+        grid-area: 2 / 1 / auto / span 2;
+        display: grid;
+        align-content: start;
+        min-height: 92px;
     }
 
-    #duelReason {
+    .vs {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + var(--object) * 0.66);
+        font-size: 1.5rem;
+        translate: -50% 0;
+    }
+
+    #duelOutcome { font-size: clamp(1.35rem, 6.4vw, 2.4rem); margin-top: 0; }
+    #duelReason { margin-top: 4px; } /* always two lines tall, so the arena never jumps */
+}
+
+@media (max-width: 600px) {
+    #choices {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .card-face {
+        padding: 5px 2px 10px;
+        border-radius: 17px;
+    }
+
+    .card-name {
+        font-family: var(--body);
         font-size: 0.8rem;
     }
 
-    .stat {
-        padding: 12px 4px;
+    .card-name small {
+        display: none;
+    }
+
+    .moves h2 {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
     }
 
     .stat-label {
         font-size: 0.72rem;
-        white-space: nowrap;
     }
 
-    #choices {
-        gap: 8px;
-    }
-
-    #choices button {
-        min-height: 96px;
-        font-size: 0.82rem;
-    }
-
-    .move-icon {
-        width: 1.6rem;
-        height: 1.6rem;
+    .orb {
+        width: 14px;
+        height: 14px;
     }
 
     .lives {
         gap: 6px;
     }
+}
 
-    .orb {
-        width: 12px;
-        height: 12px;
+/* ---------- Small, older phones ---------- */
+@media (max-width: 600px) and (max-height: 620px) and (orientation: portrait) {
+    :root {
+        --object: min(36vw, 20svh);
     }
 
-    .settings {
-        width: 100%;
+    .cta { min-height: 52px; }
+    #levels span { padding: 8px 20px; }
+    #ringHint { font-size: 0.88rem; }
+    .arena { padding: 4px 0; row-gap: 4px; }
+    .fighter-label { font-size: 0.8rem; }
+    .fighter-pick { margin-top: 4px; }
+    .verdict { min-height: 70px; }
+    #duelReason { margin-top: 2px; font-size: 0.85rem; }
+}
+
+@media (max-width: 370px) {
+    .fighter-pick {
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+}
+
+/* ---------- Short screens: a phone held sideways ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+    :root {
+        --object: min(24vw, 40svh);
     }
 
-    .settings label {
-        margin-right: -2px;
+    #title {
+        padding: 54px 24px 12px;
+    }
+
+    #logo { font-size: 1.85rem; }
+    .tagline { margin-top: 8px; font-size: 0.95rem; }
+    #levels { margin-top: 12px; }
+    #levels span { padding: 8px 16px; }
+    #startButton { margin-top: 12px; min-height: 48px; }
+    .title-best { display: none; }
+
+    #duel {
+        padding-top: 8px;
+    }
+
+    .scoreboard {
+        justify-self: start;
+        margin-left: 60px;
+        width: min(100vw - 320px, 400px);
+        padding: 3px 0;
+    }
+
+    .stat-value { font-size: 1.05rem; }
+    .stat-label { font-size: 0.68rem; }
+    .arena {
+        grid-template-columns: calc(var(--object) + 24px) minmax(0, 1fr) calc(var(--object) + 24px);
+        padding: 0;
+    }
+    .fighter-label { display: none; }
+    .fighter-pick { margin-top: 2px; }
+    #duelOutcome { font-size: 1.2rem; }
+    #duelReason { margin-top: 4px; font-size: 0.85rem; }
+    .vs { font-size: 1.2rem; }
+
+    .moves h2 {
+        margin-bottom: 5px;
+        font-size: 0.85rem;
+    }
+
+    #choices {
+        grid-template-columns: repeat(5, minmax(0, 130px));
+    }
+
+    .card-face {
+        grid-template-columns: 48px auto;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+    }
+
+    .card-name {
+        font-family: var(--body);
+        font-size: 0.82rem;
+    }
+
+    .card-name small {
+        display: none;
     }
 }

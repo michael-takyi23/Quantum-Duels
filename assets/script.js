@@ -14,12 +14,13 @@ const DIFFICULTY_KEY = 'quantumDuelsDifficulty';
 const BEST_SCORES_KEY = 'quantumDuelsBest';
 const HOT_STREAK = 3;                 // streak length that lights up the counter
 const HISTORY_DECAY = 0.8;            // older moves fade so the computer adapts
-const IMAGE_DIR = 'assets/images/';
+const IMAGE_DIR = 'assets/images/moves/';
 const IMAGE_EXT = '.webp';
-const PLACEHOLDER_IMAGE = `${IMAGE_DIR}rpsls${IMAGE_EXT}`;
+const PLACEHOLDER_IMAGE = `${IMAGE_DIR}qubit${IMAGE_EXT}`;
 const CURTAIN_TIMEOUT_MS = 4000;      // never let the intro curtain hang
 const REVEAL_MS = 650;                // how long the opponent stays "in superposition"
 const REVEAL_FLICKER_MS = 70;         // how often its image flickers during the reveal
+const GAME_OVER_DELAY_MS = 1500;      // lets the last clash play before the results open
 
 /* ---------- Rules ---------- */
 const CHOICES = [
@@ -56,6 +57,20 @@ const ACTIONS = {
     spockWaveFunction: { superpositionScissors: 'smashes', quantumRock: 'vaporizes' }
 };
 
+// Short names for the hints, where the full ones would not fit
+const SHORT_NAMES = {
+    quantumRock: 'Rock',
+    photonPaper: 'Paper',
+    superpositionScissors: 'Scissors',
+    entangledLizard: 'Lizard',
+    spockWaveFunction: 'Spock'
+};
+
+// Order around the title ring: each move beats the next one and the one three places on
+const RING_ORDER = [
+    'superpositionScissors', 'photonPaper', 'quantumRock', 'entangledLizard', 'spockWaveFunction'
+];
+
 const OUTCOME_TEXT = {
     win: 'You Prevailed!',
     lose: 'Quantum Defeat!',
@@ -79,7 +94,7 @@ const state = {
 };
 
 // Timers for the reveal, so a new game can cancel one in progress
-const reveal = { flicker: null, done: null };
+const reveal = { flicker: null, done: null, over: null };
 
 /* ---------- DOM ---------- */
 const el = {
@@ -101,7 +116,20 @@ const el = {
     bestScore: document.getElementById('bestScore'),
     newBest: document.getElementById('newBest'),
     streak: document.getElementById('winStreak'),
-    finalStreak: document.getElementById('finalStreak')
+    finalStreak: document.getElementById('finalStreak'),
+    soundLabel: document.getElementById('soundLabel'),
+    loadBar: document.getElementById('loadBar'),
+    title: document.getElementById('title'),
+    duel: document.getElementById('duel'),
+    levels: document.getElementById('levels'),
+    titleBest: document.getElementById('titleBest'),
+    startButton: document.getElementById('startButton'),
+    menuButton: document.getElementById('menuButton'),
+    ring: document.getElementById('ring'),
+    ringHint: document.getElementById('ringHint'),
+    rules: document.getElementById('rules'),
+    rulesButton: document.getElementById('rulesButton'),
+    movesTitle: document.getElementById('moves-title')
 };
 
 /* ---------- Saved settings (optional: the game works without storage) ---------- */
@@ -149,7 +177,7 @@ let bestScores = loadBestScores();
 //   gameOver  – "wave function collapse": a cluster of tones that all fall into one low drone
 // Every sound passes through a soft echo so it rings out like it's in empty space.
 const SOUND_SETTING_KEY = 'quantumDuelsSound';
-const RESULT_SOUND_DELAY = 0.12; // seconds after the click
+const RESULT_SOUND_DELAY = 0.22; // seconds after the reveal lands, in time with the hit
 const STREAK_STEP = 2;           // semitones the win sound rises per extra win in a row
 const MAX_STREAK_STEPS = 6;
 
@@ -279,7 +307,7 @@ function streakPitch(streak) {
 }
 
 function renderSoundToggle() {
-    el.soundToggle.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+    el.soundLabel.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
     el.soundToggle.setAttribute('aria-pressed', String(soundOn));
 }
 
@@ -288,14 +316,21 @@ function imagePath(choice) {
     return `${IMAGE_DIR}${choice}${IMAGE_EXT}`;
 }
 
-// Load every move image up front, so each reveal is instant
+// Load every move image up front, so each reveal is instant. The bar shows real progress.
 const preloadedImages = [];
 function preloadImages() {
-    CHOICES.forEach((choice) => {
+    let loaded = 0;
+    const names = ['qubit', ...CHOICES, ...CHOICES.map((choice) => `${choice}-sm`)];
+    return Promise.all(names.map((name) => new Promise((resolve) => {
         const image = new Image();
-        image.src = imagePath(choice);
+        image.onload = image.onerror = () => {
+            loaded++;
+            el.loadBar.style.transform = `scaleX(${loaded / names.length})`;
+            resolve();
+        };
+        image.src = imagePath(name);
         preloadedImages.push(image);
-    });
+    })));
 }
 
 function prefersReducedMotion() {
@@ -383,6 +418,7 @@ function renderScoreboard() {
     el.bestScore.textContent = bestScores[state.difficulty];
     el.streak.textContent = state.streak;
     el.streak.parentElement.classList.toggle('is-hot', state.streak >= HOT_STREAK);
+    el.titleBest.textContent = bestScores[state.difficulty];
 }
 
 function renderPlayer(playerPick) {
@@ -409,6 +445,8 @@ function playRound(playerPick) {
     // The computer chooses BEFORE it learns the player's current move
     const computerPick = chooseComputerMove();
     const outcome = getOutcome(playerPick, computerPick);
+    const previousBest = bestScores[state.difficulty];
+    const hadBeatenBest = state.beatBest;
     recordPlayerMove(playerPick);
 
     if (outcome === 'win') {
@@ -427,20 +465,31 @@ function playRound(playerPick) {
         state.streak = 0;
     }
 
+    // Celebrated once per game, and not for the very first point ever scored
+    const newBest = state.beatBest && !hadBeatenBest && previousBest > 0;
     playSound('click');
-    revealRound(playerPick, computerPick, outcome);
+    QuantumFX.pick(el.choices.querySelector(`[data-choice="${playerPick}"]`), playerPick);
+    revealRound(playerPick, computerPick, outcome, newBest);
 }
 
 // The opponent's move is already fixed; the reveal only shows it.
 // Its image flickers through the moves ("superposition"), then lands ("collapse").
-function revealRound(playerPick, computerPick, outcome) {
+function revealRound(playerPick, computerPick, outcome, newBest) {
     const finish = () => {
         cancelReveal();
         renderRound(playerPick, computerPick, outcome);
         renderScoreboard();
+        const winner = outcome === 'win' ? playerPick : computerPick;
+        const loser = outcome === 'win' ? computerPick : playerPick;
+        QuantumFX.clash({
+            outcome, playerPick, computerPick, newBest,
+            verb: ACTIONS[winner][loser],
+            streak: state.streak,
+            rounds: state.rounds
+        });
         if (state.rounds === 0) {
             playSound('gameOver', RESULT_SOUND_DELAY);
-            endGame();
+            reveal.over = setTimeout(endGame, prefersReducedMotion() ? 0 : GAME_OVER_DELAY_MS);
         } else {
             playSound(outcome, RESULT_SOUND_DELAY, outcome === 'win' ? streakPitch(state.streak) : 1);
         }
@@ -486,11 +535,15 @@ function endGame() {
     el.finalScore.textContent = state.score;
     el.finalStreak.textContent = state.longestStreak;
     el.newBest.hidden = !state.beatBest;
+    QuantumFX.focus(true);
+    el.gameOver.returnValue = '';
     el.gameOver.showModal();
 }
 
 function resetGame() {
     cancelReveal();
+    clearTimeout(reveal.over);
+    QuantumFX.reset();
     state.score = 0;
     state.rounds = STARTING_ROUNDS;
     state.history = createEmptyHistory();
@@ -518,13 +571,144 @@ el.choices.addEventListener('click', (event) => {
     if (button) playRound(button.dataset.choice);
 });
 
-// Closing the game-over dialog (Play again button or Esc) starts a new game
-el.gameOver.addEventListener('close', resetGame);
+// Hints: what a move beats, and which cards it wins or loses against
+function describeMove(choice) {
+    const verbs = Object.entries(ACTIONS[choice]).map(([loser, verb]) => [verb, SHORT_NAMES[loser]]);
+    const [first, second] = verbs;
+    return first[0] === second[0]
+        ? `${SHORT_NAMES[choice]} ${first[0]} ${first[1]} and ${second[1]}`
+        : `${SHORT_NAMES[choice]} ${first[0]} ${first[1]} and ${second[0]} ${second[1]}`;
+}
+
+function showHint(choice) {
+    el.movesTitle.textContent = choice ? describeMove(choice) : 'Choose your move';
+    el.choices.querySelectorAll('button[data-choice]').forEach((card) => {
+        const other = card.dataset.choice;
+        card.classList.toggle('is-prey', Boolean(choice) && BEATS[choice].includes(other));
+        card.classList.toggle('is-threat', Boolean(choice) && BEATS[other].includes(choice));
+    });
+}
+
+el.choices.addEventListener('pointerover', (event) => {
+    const card = event.target.closest('button[data-choice]');
+    if (card && event.pointerType === 'mouse') showHint(card.dataset.choice);
+});
+el.choices.addEventListener('pointerleave', () => showHint(null));
+el.choices.addEventListener('focusin', (event) => {
+    const card = event.target.closest('button[data-choice]');
+    if (card && card.matches(':focus-visible')) showHint(card.dataset.choice);
+});
+el.choices.addEventListener('focusout', () => showHint(null));
+
+/* ---------- Title screen ---------- */
+// The five moves in a ring. Picking one draws arrows to the two moves it beats.
+function buildRing() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const point = (index, radius) => {
+        const angle = (index / RING_ORDER.length) * Math.PI * 2 - Math.PI / 2;
+        return { x: 50 + Math.cos(angle) * radius, y: 50 + Math.sin(angle) * radius };
+    };
+    const lines = document.createElementNS(SVG, 'svg');
+    lines.setAttribute('viewBox', '0 0 100 100');
+    lines.setAttribute('aria-hidden', 'true');
+    lines.innerHTML = '<defs><marker id="tip" viewBox="0 0 6 6" refX="4.5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z"/></marker></defs>';
+
+    const buttons = RING_ORDER.map((choice, index) => {
+        BEATS[choice].forEach((loser) => {
+            const from = point(index, 38);
+            const to = point(RING_ORDER.indexOf(loser), 38);
+            const length = Math.hypot(to.x - from.x, to.y - from.y);
+            const ux = (to.x - from.x) / length;
+            const uy = (to.y - from.y) / length;
+            const line = document.createElementNS(SVG, 'line');
+            line.setAttribute('x1', from.x + ux * 12);
+            line.setAttribute('y1', from.y + uy * 12);
+            line.setAttribute('x2', to.x - ux * 13);
+            line.setAttribute('y2', to.y - uy * 13);
+            line.setAttribute('pathLength', '1');
+            line.dataset.from = choice;
+            line.dataset.choice = choice;
+            lines.append(line);
+        });
+        const button = document.createElement('button');
+        const place = point(index, 38);
+        button.type = 'button';
+        button.dataset.choice = choice;
+        button.style.left = `${place.x}%`;
+        button.style.top = `${place.y}%`;
+        button.style.setProperty('--order', index);
+        button.setAttribute('aria-label', CHOICE_NAMES[choice]);
+        const image = document.createElement('img');
+        image.src = imagePath(choice);
+        image.alt = '';
+        image.draggable = false;
+        button.append(image);
+        return button;
+    });
+    el.ring.append(lines, ...buttons);
+}
+
+function selectInRing(choice) {
+    el.ring.classList.toggle('has-pick', Boolean(choice));
+    el.ringHint.textContent = choice ? describeMove(choice) : 'Tap a move to see what it beats';
+    el.ring.querySelectorAll('button').forEach((button) => {
+        const other = button.dataset.choice;
+        button.classList.toggle('is-picked', other === choice);
+        button.classList.toggle('is-prey', Boolean(choice) && BEATS[choice].includes(other));
+    });
+    el.ring.querySelectorAll('line').forEach((line) => {
+        line.classList.toggle('is-on', line.dataset.from === choice);
+    });
+}
+
+el.ring.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    selectInRing(button.classList.contains('is-picked') ? null : button.dataset.choice);
+    playSound('click');
+});
+
+// Two scenes share the page. The hidden one is inert, so it can't be reached by keyboard.
+function showScene(name) {
+    document.body.dataset.scene = name;
+    el.title.inert = name !== 'title';
+    el.duel.inert = name !== 'duel';
+    QuantumFX.scene(name);
+}
+
+el.startButton.addEventListener('click', () => {
+    resetGame();
+    playSound('win');
+    showScene('duel');
+    el.choices.querySelector('button').focus({ preventScroll: true, focusVisible: false });
+});
+
+function openMenu() {
+    resetGame();
+    showScene('title');
+    el.startButton.focus({ preventScroll: true, focusVisible: false });
+}
+el.menuButton.addEventListener('click', openMenu);
+
+el.rulesButton.addEventListener('click', () => el.rules.showModal());
+// A click on the backdrop closes the rules (the dialog itself is the target there)
+el.rules.addEventListener('click', (event) => {
+    if (event.target === el.rules) el.rules.close();
+});
+
+// Closing the game-over dialog (Play again, Main menu or Esc) starts a new game
+el.gameOver.addEventListener('close', () => {
+    QuantumFX.focus(false);
+    if (el.gameOver.returnValue === 'menu') openMenu();
+    else resetGame();
+});
 
 function hideCurtain() {
-    el.curtain.hidden = true;
+    if (el.curtain.hidden || el.curtain.classList.contains('is-done')) return;
+    el.curtain.classList.add('is-done');
+    document.body.classList.add('is-ready');
+    setTimeout(() => { el.curtain.hidden = true; }, prefersReducedMotion() ? 0 : 600);
 }
-window.addEventListener('load', hideCurtain);
 setTimeout(hideCurtain, CURTAIN_TIMEOUT_MS);
 
 el.soundToggle.addEventListener('click', () => {
@@ -535,15 +719,27 @@ el.soundToggle.addEventListener('click', () => {
 });
 
 // Changing the level starts a fresh game, so scores can't be carried between levels
-el.difficulty.addEventListener('change', () => {
-    state.difficulty = el.difficulty.value;
-    writeStorage(DIFFICULTY_KEY, state.difficulty);
+function setDifficulty(level) {
+    state.difficulty = level;
+    writeStorage(DIFFICULTY_KEY, level);
+    showDifficulty();
     resetGame();
-});
+}
+
+function showDifficulty() {
+    el.difficulty.value = state.difficulty;
+    el.levels.querySelector(`input[value="${state.difficulty}"]`).checked = true;
+}
+
+el.difficulty.addEventListener('change', () => setDifficulty(el.difficulty.value));
+el.levels.addEventListener('change', (event) => setDifficulty(event.target.value));
 
 state.difficulty = loadDifficulty();
-el.difficulty.value = state.difficulty;
+showDifficulty();
 buildLives();
-preloadImages();
+buildRing();
+QuantumFX.start();
+showScene('title');
+preloadImages().then(hideCurtain);
 renderScoreboard();
 renderSoundToggle();

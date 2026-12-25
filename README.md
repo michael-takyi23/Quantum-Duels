@@ -2,7 +2,7 @@
 
 Welcome to Quantum Duels, a modern take on the classic Rock, Paper, Scissors game with a quantum twist!
 
-![screenshot of the webpage responsiveness](assets/images/Quantum-Duels-mockup.png)
+![screenshot of the webpage responsiveness](assets/images/mockup.jpg)
 
 ## Purpose
 
@@ -11,7 +11,7 @@ The goal of the site is to provide the user with an interactive classic online g
 ## How to play
 
 - Pick one of the five quantum choices: Quantum Rock, Photon Paper, Superposition Scissors, Entangled Lizard or Spock Wave-Function.
-- Each choice beats two others and loses to two others (see the Game Rules panel on the page).
+- Each choice beats two others and loses to two others (see How to play in the game, or tap a move on the title screen).
 - You win a quantum point when you prevail, you lose one round when you are defeated, and a stalemate costs nothing.
 - Wins in a row build your streak. A defeat resets it.
 - The game ends after three defeats. See how many quantum points you can score before then.
@@ -38,19 +38,19 @@ The goal of the site is to provide the user with an interactive classic online g
 
 - The game has been scripted to create dynamic and responsive gameplay experiences that adapt to user actions, for example button clicks, enhancing the user's engagement and immersion by making the game feel more interactive and reactive.
 
-![button clicks for interactivity](assets/images/button-clicks.png)
+![button clicks for interactivity](assets/images/move-cards.jpg)
 
 ### A limited number of tries before the game is over
 
 - The user is given three rounds of tries before the game is over. The user can keep track of their performance and the number of tries remaining whenever they are defeated by the computer (quantum opponent). Stalemates do not cost a round.
 
-![Limited number of tries "three"](assets/images/duel-outcome-rounds.png)
+![Limited number of tries "three"](assets/images/scoreboard.jpg)
 
 ### A score tracking system
 
 - The game is programmed for the user to keep track of their progress whenever they prevail against the computer (quantum opponent). When they run out of tries, a game over dialog shows their final score and lets them choose to play again.
 
-![Duel outcome to track performance and view score](assets/images/track-perfomance.png)
+![Duel outcome to track performance and view score](assets/images/duel-over.jpg)
 
 ### Best score
 
@@ -61,7 +61,7 @@ The goal of the site is to provide the user with an interactive classic online g
 
 ### Difficulty levels
 
-- A difficulty menu in the header offers Easy, Normal and Hard. The choice is remembered for the next visit, and Normal is the default.
+- A difficulty choice on the title screen, and a menu during the duel, offer Easy, Normal and Hard. The choice is remembered for the next visit, and Normal is the default.
 - Changing the level starts a fresh game, so points can't be carried from one level to another.
 - The level sets how often the computer counters the user's predicted choice (see "How the quantum opponent works").
 
@@ -85,7 +85,7 @@ The sounds are designed around the game's quantum theme. Each one is named after
 - Twin oscillators tuned slightly apart make the tones "beat" like interfering waves.
 - On a win streak, the win sound rises a step higher with every extra win in a row, like an electron climbing energy levels.
 - The sounds are generated in the browser with the Web Audio API, so the site needs no audio files.
-- A "Sound: On / Off" button in the header lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
+- A "Sound: On / Off" button at the top lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
 
 ### The reveal
 
@@ -101,32 +101,46 @@ The sounds are designed around the game's quantum theme. Each one is named after
 
 ### Built for sharing and mobile
 
-- **Fast loading:** the move images were shrunk from about 1.2 MB in total to under 100 KB (WebP) and are preloaded, so each reveal is instant, even on mobile data.
+- **Fast loading:** the move images are WebP files, about 360 KB in total, and are preloaded, so each reveal is instant, even on mobile data.
 - **Link previews:** Open Graph tags and a preview image mean a shared link shows a title, description and picture on WhatsApp, LinkedIn, X and Facebook.
 - **Add to home screen:** the web app manifest has the game's name, icons and dark colours, so it can be installed on a phone like an app.
-- **No outside icon script:** the move icons are built into the page, so they always appear.
+- **No libraries:** the graphics are plain CSS, Canvas and WebGL, so there is nothing extra to download.
 - **Always the latest version:** the CSS and JavaScript links carry a version number, so returning players get updates straight away. Raise the number (`?v=…`) in `index.html` with every release.
 - **No double-tap zoom** on the move tiles when tapping fast on a phone.
 
 ### Win streak
 
 - The scoreboard shows the current streak: wins in a row. A stalemate keeps the streak going, and a defeat resets it to 0.
-- From 3 wins in a row, the streak number lights up in the player's colour.
+- From 3 wins in a row, the streak number burns gold and a message such as "3 in a row" appears.
 - The game over dialog shows the longest streak of that game.
 
 ### The ability to play against the computer
 
 - The game has been programmed for versus computer only (quantum opponent). The computer uses prediction to make a counter move against the user's choices (quantum choices). See "How the quantum opponent works" below.
 
-![choice display section for both user choice and computer choice](assets/images/choice-display.png)
+![choice display section for both user choice and computer choice](assets/images/arena.jpg)
 
-### Game rules panel
+### The collapse chamber (visual design)
 
-- The rules are in a collapsible panel that works with a click, a tap or the keyboard, which makes it usable on small devices.
+Every effect stands for something in the game. Cyan is always the player, magenta is always the opponent.
 
-### Curtain raiser
+![Title screen](assets/images/title-screen.jpg)
 
-- A fade-in-out curtain raiser before the page loads to enhance the user experience and make the loading process more engaging. It is removed automatically after a few seconds even if a resource loads slowly.
+- **The arena floor** is a live interference pattern: waves from the player's pod meet waves from the opponent's pod. A win streak makes the cyan waves stronger, and each lost round makes the magenta ones stronger.
+- **The five moves** are 3D objects that show their quantum names: a rock split into floating pieces, a sheet of light, scissors in several positions at once, two lizards bound together, and a Vulcan salute with a wave around it.
+- **Every rule has its own clash.** Rock shatters what it crushes, Scissors slices in two, Paper lands on top, Lizard swallows Paper, Spock turns Rock to dust. The beaten move returns as a dim echo so both picks stay readable.
+- **Points travel** from the clash to the scoreboard. Streaks, a new best score, a lost round and the last round each have their own signal.
+- **Effects never slow the game.** The next move can be played as soon as the result is shown; a new pick cuts the old effect short.
+- **Fallbacks:** without WebGL a still background is shown, slow devices get a lighter background automatically, and "reduce motion" turns the movement off.
+
+### Title screen and rules
+
+- The title screen shows the five moves in a ring. Tapping one draws arrows to the two moves it beats.
+- "How to play" opens the full rules from anywhere. With a mouse or keyboard, the cards also show which moves the selected one beats and loses to.
+
+### Loading screen
+
+- The loading bar follows the real progress of the images. It is removed after four seconds at most, even if a file loads slowly.
 
 ### How the quantum opponent works
 
@@ -172,7 +186,9 @@ Balsamiq was used to create the wireframes during the design process.
 
 - HTML
 - CSS
-- JAVASCRIPT (including the Web Audio API for sound effects)
+- JAVASCRIPT (including the Web Audio API for sound effects, WebGL and Canvas for visual effects)
+  - `assets/script.js` holds the game rules, the opponent and the page updates
+  - `assets/fx.js` holds the visual effects only; the game works without them
 - GITHUB
 - CODEANYWHERE
 
@@ -241,13 +257,11 @@ By forking the GitHub repository we make a copy of the original repository on ou
 
 ### Contents
 
-- The move icons are [Font Awesome Free](https://fontawesome.com/) icons (licence CC BY 4.0), built into the page as SVG so no outside script is needed.
 - The fonts for the webpage were sourced from [Google fonts](https://fonts.google.com/).
 
 ### Media
 
-- The images for the player and computer choice were sourced from [Akshaybahadur](https://www.akshaybahadur.com/post/rock-paper-scissors-lizard-spock).
-- The background image was sourced from [Google](https://google.com/).
+- The 3D move images were made for this game with the help of Claude (Anthropic).
 
 ### Acknowledgements
 
