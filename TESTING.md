@@ -148,6 +148,11 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] iPhone Safari, Share > "Add to Home Screen": the app icon appears
 - [ ] After a new commit, a normal refresh shows the new version (the CSS and JS links carry a version number)
 
+- [ ] "Share score" on the Game Over dialog opens the phone's share menu, and the message shows the right points, streak and level
+- [ ] Closing the share menu goes back to the dialog with no error
+- [ ] On a computer without a share menu, "Copied. Paste it to a friend." appears and pasting gives the message with a working link
+- [ ] After sharing, "Play again" and "Main menu" still work
+
 ## 16. Visual effects
 - [ ] The chosen object flies from its card to your pod
 - [ ] Each of the ten results in section 2 has a clash that fits its verb (shatter, slice, cover, dissolve, swallow, sink)

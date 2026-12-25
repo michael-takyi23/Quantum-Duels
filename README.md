@@ -108,6 +108,12 @@ The sounds are designed around the game's quantum theme. Each one is named after
 - **Always the latest version:** the CSS and JavaScript links carry a version number, so returning players get updates straight away. Raise the number (`?v=…`) in `index.html` with every release.
 - **No double-tap zoom** on the move tiles when tapping fast on a phone.
 
+### Share your score
+
+- "Share score" on the game over dialog makes a message with the points, longest streak, level and a link to the game.
+- On phones it opens the device's own share menu (WhatsApp, Messages and so on). Where there is no share menu, the message is copied, ready to paste.
+- Nothing is sent to a server, and the player chooses who gets the message.
+
 ### Win streak
 
 - The scoreboard shows the current streak: wins in a row. A stalemate keeps the streak going, and a defeat resets it to 0.

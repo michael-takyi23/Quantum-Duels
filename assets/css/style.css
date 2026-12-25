@@ -1135,7 +1135,19 @@ dialog h2 {
 
 #gameOver form {
     display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 14px;
+}
+
+#gameOver .cta {
+    grid-column: 1 / -1;
+}
+
+#shareStatus:not(:empty) {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+    user-select: text;
 }
 
 .ghost {
@@ -1411,4 +1423,18 @@ dialog h2 {
     .card-name small {
         display: none;
     }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    #gameOver {
+        width: min(80vw, 520px);
+        padding: 26px 24px 16px;
+    }
+
+    #gameOver h2 { font-size: 1.3rem; }
+    #gameOver .cta { min-height: 48px; }
+    #gameOver form { gap: 12px; }
+    .results { margin: 10px 0 14px; }
+    .final strong { font-size: 2.2rem; }
+    #shareStatus:not(:empty) { margin-top: 10px; font-size: 0.85rem; }
 }

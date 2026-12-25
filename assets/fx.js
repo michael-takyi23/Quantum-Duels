@@ -368,7 +368,8 @@ void main(){
 
     function shake(strength) {
         const s = strength;
-        animate($('duel'), [
+        // Only the arena shakes: moving the whole screen could make a scrollbar flash
+        animate($('duel-results'), [
             { transform: 'translate(0,0)' }, { transform: `translate(${-s}px,${s * 0.5}px)` },
             { transform: `translate(${s * 0.8}px,${-s * 0.6}px)` }, { transform: `translate(${-s * 0.4}px,${s * 0.3}px)` },
             { transform: 'translate(0,0)' }

@@ -117,6 +117,8 @@ const el = {
     newBest: document.getElementById('newBest'),
     streak: document.getElementById('winStreak'),
     finalStreak: document.getElementById('finalStreak'),
+    shareButton: document.getElementById('shareButton'),
+    shareStatus: document.getElementById('shareStatus'),
     soundLabel: document.getElementById('soundLabel'),
     loadBar: document.getElementById('loadBar'),
     title: document.getElementById('title'),
@@ -535,6 +537,7 @@ function endGame() {
     el.finalScore.textContent = state.score;
     el.finalStreak.textContent = state.longestStreak;
     el.newBest.hidden = !state.beatBest;
+    el.shareStatus.textContent = '';
     QuantumFX.focus(true);
     el.gameOver.returnValue = '';
     el.gameOver.showModal();
@@ -695,6 +698,40 @@ el.rulesButton.addEventListener('click', () => el.rules.showModal());
 el.rules.addEventListener('click', (event) => {
     if (event.target === el.rules) el.rules.close();
 });
+
+/* ---------- Sharing ---------- */
+const GAME_URL = 'https://michael-takyi23.github.io/Quantum-Duels/';
+
+function shareText() {
+    const level = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[state.difficulty];
+    if (state.score === 0) {
+        return `The quantum opponent beat me on ${level} in Quantum Duels. Can you do better? ${GAME_URL}`;
+    }
+    const points = `${state.score} ${state.score === 1 ? 'point' : 'points'}`;
+    const streak = state.longestStreak > 1 ? ` with a streak of ${state.longestStreak}` : '';
+    return `I scored ${points}${streak} on ${level} in Quantum Duels. Can you beat me? ${GAME_URL}`;
+}
+
+// Phones open their own share menu. Elsewhere the message is copied, ready to paste.
+async function shareScore() {
+    const text = shareText();
+    el.shareStatus.textContent = '';
+    if (navigator.share) {
+        try {
+            await navigator.share({ text });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return; // the player closed the share menu
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        el.shareStatus.textContent = 'Copied. Paste it to a friend.';
+    } catch (error) {
+        el.shareStatus.textContent = text; // copying is blocked, so show it to copy by hand
+    }
+}
+el.shareButton.addEventListener('click', shareScore);
 
 // Closing the game-over dialog (Play again, Main menu or Esc) starts a new game
 el.gameOver.addEventListener('close', () => {

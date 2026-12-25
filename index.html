@@ -25,17 +25,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css?v=20261225">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261225b">
 
     <!-- Favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon_io/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon_io/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon_io/favicon-16x16.png">
-    <link rel="manifest" href="./assets/favicon_io/site.webmanifest?v=20261225">
+    <link rel="manifest" href="./assets/favicon_io/site.webmanifest?v=20261225b">
 
     <link rel="preload" as="image" href="assets/images/moves/qubit.webp">
-    <script src="assets/fx.js?v=20261225" defer></script>
-    <script src="assets/script.js?v=20261225" defer></script>
+    <script src="assets/fx.js?v=20261225b" defer></script>
+    <script src="assets/script.js?v=20261225b" defer></script>
 </head>
 
 <body data-scene="title">
@@ -208,8 +208,10 @@
         </div>
         <form method="dialog">
             <button class="cta" value="again" autofocus>Play again</button>
+            <button type="button" class="ghost" id="shareButton">Share score</button>
             <button class="ghost" value="menu">Main menu</button>
         </form>
+        <p id="shareStatus" role="status"></p>
     </dialog>
 
     <canvas id="sparks" aria-hidden="true"></canvas>
