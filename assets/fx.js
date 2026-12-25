@@ -36,10 +36,15 @@ const QuantumFX = (() => {
        0 Easy   – the still lake: northern lights over calm water
        1 Normal – the collapse chamber: electron orbits in a violet haze
        2 Hard   – the event horizon: a black hole that pulls the floor in
-       uSeed gives every duel its own sky. */
+       What keeps them alive:
+       uSeed   – every duel has its own layout
+       traits  – four strengths per duel (t.x to t.w) that also drift slowly while you play
+       uFlow   – two clocks with their own changing speed: x for the sky, y for water, pulses and particles
+       uEvent  – now and then something happens: age 0 to 1, side, strength */
     const FRAGMENT = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime, uPhase, uFocus, uForm, uSwap, uLift; uniform vec2 uA, uB, uAmp, uWorld, uSeed;
+uniform vec2 uRes; uniform float uTime, uPhase, uFocus, uForm, uSwap, uLift; uniform vec2 uA, uB, uAmp, uWorld, uSeed, uFlow;
+uniform vec4 uOldTraits, uTraits; uniform vec3 uEvent;
 uniform vec4 uPulse[5]; uniform vec3 uPulseCol[5];
 const vec3 CY = vec3(.20,.86,.94), MG = vec3(1.,.26,.72), VI = vec3(.42,.30,1.);
 const float H = .60;
@@ -51,51 +56,65 @@ vec2 ground(vec2 uv){ float z = .30/max(H-uv.y,.004); return vec2((uv.x-.5)*uRes
 mat2 turn(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 
 // Curtains of light: q.x across, q.y height above the horizon
-vec3 aurora(vec2 q, float s){
+// t: x how far it sways, y mist, z ripples, w colour and fineness of the rays
+vec3 aurora(vec2 q, float s, vec4 t){
   vec3 c = vec3(0.);
+  // Event: a surge of light runs along the curtains
+  float surge = 1.+2.2*uEvent.z*exp(-pow((q.x-uEvent.y*(uEvent.x*2.6-1.3))*3.6,2.));
   for (int i=0;i<3;i++) { float n = float(i);
-    float sway = noise(vec2(q.x*1.7+n*4.7+s*9., uTime*.07+n*3.));
-    float foot = .02+n*.055+sway*.17;
+    float sway = noise(vec2(q.x*1.7+n*4.7+s*9., uFlow.x*.07+n*3.));
+    float foot = .02+n*.055+sway*mix(.07,.25,t.x);
     float up = q.y-foot;
-    float rays = .45+.75*noise(vec2(q.x*16.+sway*7.+n*9.+s*5., uTime*.22+n));
+    float rays = .45+.75*noise(vec2(q.x*mix(9.,24.,t.w)+sway*7.+n*9.+s*5., uFlow.x*.22+n));
     float light = smoothstep(-.012,.02,up)*exp(-max(up,0.)*(8.-n*1.4))*rays;
-    light *= smoothstep(.12,.62,noise(vec2(q.x*1.3-n*2.3+s*3., uTime*.05+n*5.)));
-    c += mix(vec3(.10,.95,.62), mix(vec3(.12,.55,.95),vec3(.52,.28,.95),fract(s*3.7)), clamp(up*5.+n*.16,0.,1.))*light;
+    light *= smoothstep(.12,.62,noise(vec2(q.x*1.3-n*2.3+s*3., uFlow.x*.05+n*5.)));
+    c += mix(vec3(.10,.95,.62), mix(vec3(.12,.55,.95),vec3(.52,.28,.95),t.w), clamp(up*5.+n*.16,0.,1.))*light;
   }
-  return c*.62;
+  return c*.62*surge;
 }
 // Three orbits around an unseen nucleus
-vec3 orbits(vec2 q, float s, float size){
-  vec3 c = vec3(0.);
+// t: x brightness, y how flat the orbits are, z haze, w how different the speeds are
+vec3 orbits(vec2 q, float s, float size, vec4 t){
+  vec3 c = vec3(0.); float flat3 = mix(2.1,3.9,t.y);
+  // Event: the nucleus sends out a pulse and lights each orbit as it passes
+  float r = length(q)/size, wave = exp(-pow((r-uEvent.x*2.6)*5.,2.))*uEvent.z;
   for (int i=0;i<3;i++) { float n = float(i);
-    float spin = s*6.28+n*1.047+uTime*.035;
-    vec2 e = turn(spin)*q; e.y *= 2.9;
+    float spin = s*6.28+n*1.047+uFlow.x*.035;
+    vec2 e = turn(spin)*q; e.y *= flat3;
     float d = (length(e)-size)/size;
-    float a = uTime*(.32+n*.11)+n*2.1+s*9.;
-    float gap = atan(e.y,e.x)-a; gap = mod(gap,6.2832)/6.2832;
+    float pace = mix(.32+n*.11, .16+.62*fract(s*7.3+n*.618), t.w), way = fract(s*5.1+n*.37)<.5 ? -1. : 1.;
+    float a = way*uFlow.x*pace+n*2.1+s*9.;
+    float gap = way*(atan(e.y,e.x)-a); gap = mod(gap,6.2832)/6.2832;
     vec3 tint = i==0 ? CY : (i==1 ? MG : VI*1.5);
-    c += tint*exp(-d*d*2600.)*(.10+.55*pow(gap,5.));
-    vec2 el = e-vec2(cos(a),sin(a))*size; el.y /= 2.9;
+    c += tint*exp(-d*d*2600.)*(.10+.55*pow(gap,mix(7.,3.,t.x))+1.3*wave)*mix(.75,1.5,t.x);
+    vec2 el = e-vec2(cos(a),sin(a))*size; el.y /= flat3;
     c += (tint+.35)*exp(-dot(el,el)*2600./(size*size*9.))*.9;
   }
-  return c+VI*.16*exp(-dot(q,q)*9./(size*size*6.));
+  c += mix(VI,vec3(.75,.65,1.),.4)*wave*.42*exp(-r*.55);
+  return c+VI*(mix(.10,.24,t.z)+.35*uEvent.z*pow(1.-uEvent.x,3.))*exp(-r*r*1.5);
 }
 // The black hole: shadow, bent light around it, and the disc passing in front
-vec3 hole(vec2 q, float s, float R){
+// t: x how hot the disc burns, y gravity, z embers, w width of the disc
+vec3 hole(vec2 q, float s, float R, vec4 t){
   q = turn((s-.5)*.7)*q;
   float r = length(q)/R;
   vec2 e = vec2(q.x,q.y*5.2)/R; float d = length(e);
-  vec2 dir = turn(d*1.5-uTime*.55)*(e/max(d,.001)); // a turning spiral, without a seam
+  vec2 dir = turn(d*mix(1.0,2.0,t.y)-uFlow.x*.55)*(e/max(d,.001)); // a turning spiral, without a seam
   float swirl = .30+1.0*fbm(dir*2.6+vec2(d*2.2)+s*20.);
-  float disc = smoothstep(1.25,1.7,d)*smoothstep(4.6,1.9,d)*swirl*(1.-.42*clamp(e.x*.35,-1.,1.));
+  float disc = smoothstep(1.25,1.7,d)*smoothstep(mix(3.4,5.6,t.w),1.9,d)*swirl*mix(.70,1.30,t.x)*(1.-.42*clamp(e.x*.35,-1.,1.));
+  // Event: a clump of matter flares up and circles the hole
+  vec2 spot = vec2(cos(uEvent.y*2.+uEvent.x*5.),sin(uEvent.y*2.+uEvent.x*5.))*2.3;
+  float flare = uEvent.z*exp(-dot(e-spot,e-spot)*.9);
+  disc += .8*flare;
   vec3 fire = mix(vec3(1.,.20,.07),vec3(1.,.80,.50),clamp(disc*1.1-.15,0.,1.));
   float halo = exp(-max(r-1.,0.)*3.2)*(.55+.45*smoothstep(-.6,1.,q.y/R));
   float ring = exp(-pow((r-1.05)*13.,2.));
   vec3 c = (vec3(1.,.34,.12)*halo*.62 + vec3(1.,.78,.52)*ring*1.05)*smoothstep(.93,1.02,r);
   float front = max(step(1.,r), smoothstep(.02,-.10,q.y/R));
+  c += vec3(1.,.86,.66)*flare*1.5*front + vec3(1.,.40,.14)*uEvent.z*.38*exp(-abs(r-1.-uEvent.x*4.5)*2.2)*step(1.,r);
   return c+fire*disc*1.25*front+vec3(.55,.06,.07)*exp(-r*.32)*.30*smoothstep(.9,1.4,r);
 }
-vec3 scene(vec2 uv, float world, float s){
+vec3 scene(vec2 uv, float world, float s, vec4 t){
   float asp = uRes.x/uRes.y, wide = min(asp,1.35); vec3 col;
   vec2 q = vec2((uv.x-.5)*asp, uv.y-H);
   float easy = step(world,.5), hard = step(1.5,world);
@@ -107,19 +126,24 @@ vec3 scene(vec2 uv, float world, float s){
   col += side*(hard>.5?.06:.11)*exp(-abs(q.y)*7.)*(.65+.6*haze);
   if (uv.y > H-.02) {
     // stars; over the event horizon they are embers falling towards the hole
-    vec2 g = uv*vec2(asp,1.)*46.+s*50.; g.y += hard*uTime*.5; vec2 c = floor(g); float h = hash(c);
+    vec2 look = uv*vec2(asp,1.);
+    if (hard>.5) { // gravity bends the sky around the hole
+      vec2 away = q-vec2((s-.5)*.10*wide,.185+uLift); float far = length(away)/(.070*wide);
+      look -= normalize(away+1e-4)*.070*wide*(mix(.6,2.6,t.y)+uEvent.z*sin(far*2.5-uEvent.x*16.)*.35)/max(far,1.);
+    }
+    vec2 g = look*46.+s*50.; g.y += hard*uFlow.y*mix(.35,.9,t.z); vec2 c = floor(g); float h = hash(c);
     float tw = .55+.45*sin(uTime*(.6+h*1.6)+h*40.);
-    col += mix(vec3(.75,.78,1.),vec3(1.,.45,.20),hard)*step(.965,h)*smoothstep(.13,.0,length(fract(g)-.5+(h-.98)*8.))*tw*.6*smoothstep(H-.02,H+.25,uv.y);
-    if (easy>.5) col += aurora(q,s);
-    else if (hard>.5) { vec3 b = hole(q-vec2((s-.5)*.10*wide,.185+uLift), s, .070*wide);
+    col += mix(vec3(.75,.78,1.),vec3(1.,.45,.20),hard)*step(hard>.5?mix(.978,.925,t.z):.965,h)*smoothstep(.13,.0,length(fract(g)-.5+(h-.98)*8.))*tw*.6*smoothstep(H-.02,H+.25,uv.y);
+    if (easy>.5) col += aurora(q,s,t);
+    else if (hard>.5) { vec3 b = hole(q-vec2((s-.5)*.10*wide,.185+uLift), s, .070*wide, t);
       float r = length(q-vec2((s-.5)*.10*wide,.185+uLift))/(.070*wide); col = col*smoothstep(.85,1.05,r)+b; }
-    else col += orbits(q-vec2(0.,.17+uLift), s, .25*wide);
+    else col += orbits(q-vec2(0.,.17+uLift), s, .25*wide*mix(.88,1.12,fract(s*3.3)), t);
   }
   float below = smoothstep(H,H-.03,uv.y);
   if (below > 0.) {
     vec2 P = ground(uv), A = ground(uA), B = ground(uB);
-    if (easy>.5) P.x += .05*sin(P.y*5.+uTime*.7+s*9.);
-    if (hard>.5) { float far = smoothstep(.6,3.,P.y); P.x *= 1.+far*.35*sin(P.y*1.6-uTime*.8); }
+    if (easy>.5) P.x += mix(.02,.11,t.z)*sin(P.y*mix(3.5,7.,fract(s*4.1))+uFlow.y*.7+s*9.);
+    if (hard>.5) { float far = smoothstep(.6,3.,P.y); P.x *= 1.+far*mix(.12,.55,t.y)*sin(P.y*1.6-uFlow.y*.8); }
     float k = easy>.5 ? 9. : hard>.5 ? 21. : 15.;
     float da = length(P-A), db = length(P-B);
     float a = .5+.5*sin(da*k-uPhase), b = .5+.5*sin(db*k-uPhase);
@@ -135,30 +159,38 @@ vec3 scene(vec2 uv, float world, float s){
     f += (CY*.55*exp(-da*da*26.)*uAmp.x + MG*.55*exp(-db*db*26.)*uAmp.y)*born;
     f += (CY*exp(-pow((da-reach)*5.,2.)) + MG*exp(-pow((db-reach)*5.,2.)))*born*(1.-uForm)*1.3;
     if (easy>.5) { // the lake mirrors the lights, broken by small ripples
-      float rip = noise(vec2(P.x*7.,P.y*22.-uTime*.8))-.5;
-      f += aurora(vec2(q.x+rip*.05,-q.y*1.05+rip*.03),s)*.62*uForm;
+      float rip = noise(vec2(P.x*mix(4.,11.,t.z),P.y*mix(14.,28.,fract(s*6.7))-uFlow.y*.8))*.6+noise(vec2(P.x*13.+uFlow.y*.5,P.y*37.-uFlow.y*1.1))*.4-.5;
+      rip *= smoothstep(5.,1.5,P.y); // far water is too fine to show single ripples
+      f += aurora(vec2(q.x+rip*mix(.02,.09,t.z),-q.y*1.05+rip*mix(.015,.05,t.z)),s,t)*mix(.72,.50,t.z)*uForm;
+      float drop = length(P-vec2(uEvent.y*.55,1.15)); // Event: a ring on the water
+      f += vec3(.35,.95,.85)*uEvent.z*exp(-pow((drop-uEvent.x*1.5)*9.,2.))*.30;
     }
     if (hard>.5) { // glowing matter streams towards the hole
       float lane = P.x*5.5/(1.+P.y*.25)+s*20.;
-      float flow = noise(vec2(lane*2.2, P.y*1.3-uTime*1.5+noise(vec2(lane*1.7,3.))*9.));
-      f += vec3(1.,.30,.08)*pow(flow,5.)*(.35+.9*smoothstep(.5,3.,P.y))*exp(-P.y*.12)*uForm*.95;
-      f += vec3(1.,.34,.12)*.34*exp(-pow((uv.x-.5-(s-.5)*.05)*asp/wide*5.,2.))*smoothstep(H-.24,H,uv.y)*uForm;
+      float flow = noise(vec2(lane*2.2, P.y*1.3-uFlow.y*1.5+noise(vec2(lane*1.7,3.))*9.));
+      f += vec3(1.,.30,.08)*pow(flow,5.)*(.35+.9*smoothstep(.5,3.,P.y))*exp(-P.y*.12)*uForm*mix(.60,1.25,t.z);
+      f += vec3(1.,.34,.12)*(.24*mix(.7,1.4,t.x)+.4*uEvent.z)*exp(-pow((uv.x-.5-(s-.5)*.05)*asp/wide*5.,2.))*smoothstep(H-.24,H,uv.y)*uForm;
     }
     col = mix(col, (easy>.5 ? vec3(.008,.026,.048) : hard>.5 ? vec3(.030,.008,.016) : vec3(.022,.016,.055))+f, below);
   }
+  if (easy>.5) { // mist drifting over the far water
+    float mist = noise(vec2(q.x*2.6-uFlow.y*.10+s*9., q.y*9.+uFlow.y*.03))*.65+noise(vec2(q.x*6.+uFlow.y*.07,q.y*20.+s*7.))*.35;
+    col += vec3(.16,.34,.38)*smoothstep(.25,.85,mist)*exp(-pow((q.y+.015)*mix(16.,8.,t.y),2.))*mix(.12,1.05,t.y)*smoothstep(0.,.8,uForm);
+  }
+  if (world>.5 && hard<.5) col += VI*.22*uEvent.z*exp(-pow((q.y+uEvent.x*.7-.1)*7.,2.))*below; // the pulse crosses the floor
   return col;
 }
 void main(){
   vec2 uv = gl_FragCoord.xy/uRes; float asp = uRes.x/uRes.y; vec3 col;
-  if (uSwap >= 1.) col = scene(uv,uWorld.y,uSeed.y);
+  if (uSwap >= 1.) col = scene(uv,uWorld.y,uSeed.y,uTraits);
   else { // a wave from the horizon turns the old arena into the new one
     vec2 out2 = (uv-vec2(.5,H))*vec2(asp,1.); float d = length(out2)/length(vec2(asp*.5,.6));
     float front = uSwap*1.3, edge = exp(-pow((d-front+.08)*11.,2.));
     vec2 bent = uv-normalize(out2+1e-4)*edge*.035/vec2(asp,1.);
     float fresh = smoothstep(front,front-.16,d);
     col = vec3(0.);
-    if (fresh < 1.) col += scene(bent,uWorld.x,uSeed.x)*(1.-fresh);
-    if (fresh > 0.) col += scene(bent,uWorld.y,uSeed.y)*fresh;
+    if (fresh < 1.) col += scene(bent,uWorld.x,uSeed.x,uOldTraits)*(1.-fresh);
+    if (fresh > 0.) col += scene(bent,uWorld.y,uSeed.y,uTraits)*fresh;
     vec3 tint = uWorld.y<.5 ? vec3(.25,1.,.75) : uWorld.y>1.5 ? vec3(1.,.42,.18) : vec3(.62,.50,1.);
     col += tint*edge*.38*smoothstep(0.,.12,uSwap)*(1.-uSwap*.7);
   }
@@ -179,8 +211,14 @@ void main(){
         gl: null, canvas: null, uniforms: {}, scale: 0.7, last: 0, slow: 0,
         a: [0.25, 0.3], b: [0.75, 0.3], amp: [0.8, 0.8], ampTarget: [0.8, 0.8],
         warp: 0, focus: 0, focusTarget: 0, formStart: null, pulses: [], lift: 0,
-        phase: 0, arena: null, seed: 0.5, oldArena: 1, oldSeed: 0.5, swapStart: null, nextArena: null
+        phase: 0, arena: null, seed: 0.5, oldArena: 1, oldSeed: 0.5, swapStart: null, nextArena: null,
+        traits: [0.5, 0.5, 0.5, 0.5], oldTraits: [0.5, 0.5, 0.5, 0.5],
+        flow: [random(0, 90), random(0, 90)], pace: [1, 1], paceTarget: [1, 1],
+        drift: Array.from({ length: 6 }, () => random(0, 6.28)),
+        event: null, nextEvent: 0
     };
+    const EVENT_MS = 4200;           // how long a surge, pulse or flare lasts
+    const EVENT_GAP_MS = [5000, 14000]; // the quiet time before the next one is random
     const ARENAS = { easy: 0, normal: 1, hard: 2 };
     const WAVE_SPEED = [1.3, 2.2, 3.4]; // calm on Easy, restless on Hard
     const SWAP_MS = 1500;
@@ -207,7 +245,7 @@ void main(){
         const position = gl.getAttribLocation(program, 'p');
         gl.enableVertexAttribArray(position);
         gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-        ['uRes', 'uTime', 'uPhase', 'uFocus', 'uForm', 'uSwap', 'uLift', 'uWorld', 'uSeed', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
+        ['uRes', 'uTime', 'uPhase', 'uFocus', 'uForm', 'uSwap', 'uLift', 'uWorld', 'uSeed', 'uFlow', 'uOldTraits', 'uTraits', 'uEvent', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
             field.uniforms[name] = gl.getUniformLocation(program, name);
         });
         field.gl = gl;
@@ -295,6 +333,7 @@ void main(){
         gl.uniform1f(u.uLift, field.lift);
         gl.uniform2f(u.uWorld, field.oldArena, field.arena);
         gl.uniform2f(u.uSeed, field.oldSeed, field.seed);
+        drawWeather(now, step);
         gl.uniform1f(u.uFocus, field.focus);
         const formed = field.formStart === null ? 1 : clamp((now - field.formStart) / FORM_MS, 0, 1);
         gl.uniform1f(u.uForm, formed * formed * (3 - 2 * formed));
@@ -306,12 +345,51 @@ void main(){
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    // The slow, never repeating part of a world. The six rhythms share no common beat.
+    function drawWeather(now, step) {
+        const { gl, uniforms: u, drift } = field;
+        const still = calm();
+        const t = now / 1000;
+        const sway = (i, rate) => (still ? 0 : Math.sin(t * rate + drift[i]) * Math.sin(t * rate * 0.618 + drift[(i + 3) % 6]));
+        field.pace = field.pace.map((v, i) => v + (field.paceTarget[i] - v) * Math.min(1, step * 0.8));
+        if (!still) field.flow = field.flow.map((v, i) => v + step * field.pace[i] * (1 + 0.35 * sway(i + 4, 0.13 + i * 0.05)));
+        const live = (traits) => traits.map((v, i) => clamp(v + 0.2 * sway(i, 0.09 + i * 0.023), 0, 1));
+
+        if (!field.nextEvent) field.nextEvent = now + random(...EVENT_GAP_MS);
+        if (!still && !field.event && now > field.nextEvent && field.swapStart === null) {
+            field.event = { start: now, side: random(0.45, 1) * (Math.random() < 0.5 ? -1 : 1), power: random(0.55, 1) };
+        }
+        let age = 0;
+        let power = 0;
+        if (field.event) {
+            age = (now - field.event.start) / EVENT_MS;
+            if (age >= 1) {
+                field.event = null;
+                field.nextEvent = now + random(...EVENT_GAP_MS);
+                age = 0;
+            } else {
+                // Softer behind the logo on upright phones
+                power = Math.sin(Math.PI * age) * field.event.power * (restingLevel() < 0.8 ? 0.4 : 1);
+            }
+        }
+        gl.uniform2fv(u.uFlow, field.flow);
+        gl.uniform4fv(u.uOldTraits, live(field.oldTraits));
+        gl.uniform4fv(u.uTraits, live(field.traits));
+        gl.uniform3f(u.uEvent, age, field.event ? field.event.side : 1, power);
+    }
+
+    // A new duel moves every strength at least a quarter of its range away from the last one
+    const reroll = (value) => (value + random(0.25, 0.75)) % 1;
+
     function changeArena(number, now) {
+        field.oldTraits = field.traits;
+        field.traits = field.traits.map(reroll);
+        field.paceTarget = [random(0.6, 1.6), random(0.65, 1.5)];
         field.oldArena = field.arena;
         field.oldSeed = field.seed;
         field.arena = number;
         // At least a quarter away from the last one, so two duels in a row never look the same
-        field.seed = (field.oldSeed + random(0.25, 0.75)) % 1;
+        field.seed = reroll(field.oldSeed);
         field.swapStart = now;
     }
 
@@ -322,6 +400,7 @@ void main(){
         if (field.arena === null || !field.gl || calm()) {
             field.arena = number;
             field.seed = Math.random();
+            field.traits = field.traits.map(reroll);
             field.swapStart = null;
             if (field.gl) requestAnimationFrame(drawField);
         } else if (field.swapStart !== null) {

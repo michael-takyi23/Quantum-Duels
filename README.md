@@ -157,7 +157,12 @@ Each difficulty level has its own animated arena, so the place shows how dangero
 | Normal | The Collapse Chamber | Electron orbits turning in a violet haze |
 | Hard | The Event Horizon | A black hole with a burning disc; the floor streams towards it and the waves run faster |
 
-- Changing the level sends a wave across the screen that turns one arena into the next. Every new duel also gets its own version of the sky.
+- Changing the level sends a wave across the screen that turns one arena into the next.
+- **Living worlds:** the arenas are not loops. Every new duel sets new strengths for its world, and they keep drifting slowly while the duel runs:
+  - Still Lake: how far the northern lights sway, their colour, the mist and the ripples that break the reflection
+  - Collapse Chamber: speed and direction of each electron, brightness and shape of the orbits, the haze
+  - Event Horizon: heat and width of the disc, how strongly gravity bends the sky and the floor, the number of embers
+- **Now and then something happens,** after a random pause of 5 to 14 seconds: a surge runs along the northern lights, the nucleus sends out a pulse, or matter flares up around the black hole.
 - The player stays cyan and the opponent stays magenta in every arena.
 
 ### Loading and opening
