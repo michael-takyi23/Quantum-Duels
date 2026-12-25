@@ -281,9 +281,68 @@ function getAudio() {
 
         audio = { context, master, echo };
     }
-    if (audio.context.state === 'suspended') audio.context.resume();
     return audio;
 }
+
+/* Phones pause the audio after a call, a notification, a locked screen or a switch to
+   another app. Safari calls that 'interrupted', other browsers 'suspended'. Sometimes the
+   audio even claims to be running while its clock stands still. All of these are repaired
+   here, on return to the game and on every tap (some browsers only allow it on a tap). */
+const SOUND_MAX_WAIT_MS = 600; // a sound that would come later than this is dropped
+const audioClock = { time: 0, seen: 0 };
+
+function isAudioStuck() {
+    const { context } = audio;
+    if (context.state === 'closed') return true;
+    const now = performance.now();
+    if (context.state !== 'running') {
+        audioClock.seen = 0;
+        return false;
+    }
+    if (audioClock.seen && context.currentTime === audioClock.time) return now - audioClock.seen > 800;
+    audioClock.time = context.currentTime;
+    audioClock.seen = now;
+    return false;
+}
+
+function wakeAudio() {
+    if (!audio || !soundOn) return;
+    try {
+        if (isAudioStuck()) {
+            if (audio.context.state !== 'closed') audio.context.close().catch(() => {});
+            audio = null;
+            audioClock.seen = 0;
+            getAudio();
+        }
+        if (audio.context.state !== 'running') audio.context.resume().catch(() => {});
+    } catch (error) {
+        // The game must keep working even if audio fails
+    }
+}
+
+// Runs the action once sound can be heard. Without the wait, notes would pile up while
+// the audio is paused and all play at once later.
+function whenAudible(action, maxWait = SOUND_MAX_WAIT_MS) {
+    const engine = getAudio();
+    if (!engine) return;
+    if (engine.context.state === 'running') {
+        action(engine);
+        return;
+    }
+    const asked = performance.now();
+    engine.context.resume().then(() => {
+        if (soundOn && performance.now() - asked < maxWait) action(engine);
+    }).catch(() => {}); // refused: the next tap tries again
+}
+
+['pointerup', 'touchend', 'click', 'keydown'].forEach((type) => {
+    document.addEventListener(type, wakeAudio, { capture: true, passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wakeAudio();
+});
+window.addEventListener('pageshow', wakeAudio);
+window.addEventListener('focus', wakeAudio);
 
 function playNote({ context, master, echo }, note, delay, pitch) {
     const {
@@ -321,9 +380,9 @@ function playNote({ context, master, echo }, note, delay, pitch) {
 function playSound(name, delay = 0, pitch = 1) {
     if (!soundOn) return;
     try {
-        const engine = getAudio();
-        if (!engine) return;
-        SOUNDS[name].forEach((note) => playNote(engine, note, delay, pitch));
+        whenAudible((engine) => {
+            SOUNDS[name].forEach((note) => playNote(engine, note, delay, pitch));
+        });
     } catch (error) {
         // The game must keep working even if audio fails
     }
@@ -334,14 +393,15 @@ let openingVolume = null;
 function playOpeningSound() {
     if (!soundOn) return;
     try {
-        const engine = getAudio();
-        if (!engine) return;
-        const master = engine.context.createGain();
-        const echo = engine.context.createGain();
-        master.connect(engine.master);
-        echo.connect(engine.echo);
-        openingVolume = { context: engine.context, gains: [master.gain, echo.gain] };
-        SOUNDS.opening.forEach((note) => playNote({ context: engine.context, master, echo }, note, 0, 1));
+        whenAudible((engine) => {
+            if (!opening.playing || opening.ended) return; // skipped before the sound was ready
+            const master = engine.context.createGain();
+            const echo = engine.context.createGain();
+            master.connect(engine.master);
+            echo.connect(engine.echo);
+            openingVolume = { context: engine.context, gains: [master.gain, echo.gain] };
+            SOUNDS.opening.forEach((note) => playNote({ context: engine.context, master, echo }, note, 0, 1));
+        });
     } catch (error) {
         // The opening works without sound
     }
@@ -795,7 +855,7 @@ el.gameOver.addEventListener('close', () => {
 /* ---------- Opening ---------- */
 // Loading -> "Tap to begin" -> opening -> title screen.
 // The tap is what allows sound, so players who turned sound off go straight to the opening.
-const opening = { loaded: false, playing: false, timer: null };
+const opening = { loaded: false, playing: false, ended: false, timer: null };
 
 function finishLoading() {
     if (opening.loaded) return;
@@ -827,6 +887,7 @@ function playOpening() {
 }
 
 function endOpening() {
+    opening.ended = true;
     clearTimeout(opening.timer);
     document.body.classList.remove('is-opening');
     document.body.classList.add('is-ready');

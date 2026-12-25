@@ -85,6 +85,7 @@ The sounds are designed around the game's quantum theme. Each one is named after
 - Twin oscillators tuned slightly apart make the tones "beat" like interfering waves.
 - On a win streak, the win sound rises a step higher with every extra win in a row, like an electron climbing energy levels.
 - The sounds are generated in the browser with the Web Audio API, so the site needs no audio files.
+- If the phone pauses the sound (a call, a notification, a locked screen or another app), it comes back on return to the game or with the next tap.
 - A "Sound: On / Off" button at the top lets the user mute the game, and the choice is remembered the next time they visit. No sound plays until the user's first tap, as browsers require.
 
 ### The reveal

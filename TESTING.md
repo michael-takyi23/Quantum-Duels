@@ -100,6 +100,8 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] Each sound has a soft echo and does not cut off sharply
 - [ ] On a win streak, each extra win sounds a step higher (it stops rising after 7 wins in a row)
 - [ ] The "Sound: On" button changes to "Sound: Off" and back when tapped
+- [ ] Lock the phone for a minute, unlock it and play on: the sound is back by the next tap
+- [ ] Switch to another app that plays sound, come back and play on: the sound is back by the next tap
 - [ ] With sound off, nothing plays and the game still works normally
 - [ ] Refresh the page: the sound setting is remembered
 - [ ] Turning sound back on plays the ping
@@ -176,5 +178,6 @@ Play until you have seen each result (you can test faster by repeating one move)
 ## Bug log
 | Date | What happened | Steps to repeat | Fixed? |
 | --- | --- | --- | --- |
+| 25 Dec 2026 | The sound sometimes stopped for the rest of the visit | Get a call, lock the phone or switch apps, then play on | Yes, to be confirmed on real phones |
 | 25 Dec 2026 | Half of a sliced object stayed on the screen | Win with Superposition Scissors, then play on | Yes |
 |  |  |  |  |
