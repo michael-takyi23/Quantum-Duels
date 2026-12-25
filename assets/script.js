@@ -659,6 +659,7 @@ function resetGame() {
     cancelReveal();
     clearTimeout(reveal.over);
     QuantumFX.reset();
+    QuantumFX.arena(state.difficulty); // each level has its own arena, each duel its own sky
     state.score = 0;
     state.rounds = STARTING_ROUNDS;
     state.history = createEmptyHistory();
@@ -934,6 +935,7 @@ state.difficulty = loadDifficulty();
 showDifficulty();
 buildLives();
 buildRing();
+QuantumFX.arena(state.difficulty);
 QuantumFX.start();
 showScene('title');
 el.title.inert = true; // until the opening has finished

@@ -56,6 +56,23 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Still versions of the arenas, for browsers without WebGL */
+body[data-arena="easy"]:not(.has-field) {
+    background:
+        radial-gradient(60vw 30vh at 22% 82%, rgba(79, 227, 240, 0.26), transparent),
+        radial-gradient(60vw 30vh at 78% 82%, rgba(255, 92, 200, 0.2), transparent),
+        radial-gradient(70vw 26vh at 60% 30%, rgba(60, 230, 160, 0.3), transparent),
+        linear-gradient(#041020, #0A2A3C 40%, #04101C 42%) fixed;
+}
+
+body[data-arena="hard"]:not(.has-field) {
+    background:
+        radial-gradient(60vw 30vh at 22% 82%, rgba(79, 227, 240, 0.22), transparent),
+        radial-gradient(60vw 30vh at 78% 82%, rgba(255, 92, 200, 0.26), transparent),
+        radial-gradient(circle at 50% 21%, #000 6vmin, rgba(255, 170, 90, 0.85) 6.6vmin, rgba(255, 80, 30, 0.3) 11vmin, transparent 30vmin),
+        linear-gradient(#0C0409, #2A0A12 40%, #0C0308 42%) fixed;
+}
+
 img {
     display: block;
     max-width: 100%;
@@ -440,7 +457,8 @@ body {
     margin-top: 18px;
     max-width: 26ch;
     font-size: clamp(1.05rem, 1.6vw, 1.3rem);
-    color: var(--muted);
+    color: #D6D0F2;
+    text-shadow: 0 0 14px var(--void), 0 0 5px var(--void);
 }
 
 #levels {

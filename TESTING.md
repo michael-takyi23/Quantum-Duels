@@ -161,6 +161,11 @@ Play until you have seen each result (you can test faster by repeating one move)
 - [ ] After sharing, "Play again" and "Main menu" still work
 
 ## 16. Visual effects
+- [ ] Easy shows northern lights over a lake, Normal shows electron orbits, Hard shows a black hole
+- [ ] Changing the level on the title screen and during a duel sends a smooth wave that turns one arena into the next
+- [ ] Switching levels very fast ends on the arena of the level that is selected
+- [ ] "Play again" keeps the same arena with a slightly different sky
+- [ ] All text is easy to read in all three arenas, on phone and desktop
 - [ ] The chosen object flies from its card to your pod
 - [ ] Each of the ten results in section 2 has a clash that fits its verb (shatter, slice, cover, dissolve, swallow, sink)
 - [ ] The beaten object returns as a dim grey echo

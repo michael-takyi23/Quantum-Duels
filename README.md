@@ -145,6 +145,21 @@ Every effect stands for something in the game. Cyan is always the player, magent
 - The title screen shows the five moves in a ring. Tapping one draws arrows to the two moves it beats.
 - "How to play" opens the full rules from anywhere. With a mouse or keyboard, the cards also show which moves the selected one beats and loses to.
 
+### Three arenas
+
+Each difficulty level has its own animated arena, so the place shows how dangerous the opponent is.
+
+![The three arenas: Easy, Normal and Hard](assets/images/arenas.jpg)
+
+| Level | Arena | What moves |
+| --- | --- | --- |
+| Easy | The Still Lake | Slow northern lights, mirrored in calm water |
+| Normal | The Collapse Chamber | Electron orbits turning in a violet haze |
+| Hard | The Event Horizon | A black hole with a burning disc; the floor streams towards it and the waves run faster |
+
+- Changing the level sends a wave across the screen that turns one arena into the next. Every new duel also gets its own version of the sky.
+- The player stays cyan and the opponent stays magenta in every arena.
+
 ### Loading and opening
 
 - The loading bar follows the real progress of the images. Loading ends after four seconds at most, even if a file loads slowly.

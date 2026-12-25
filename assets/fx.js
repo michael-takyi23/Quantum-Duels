@@ -5,7 +5,7 @@
    Everything here is presentation only. The game in script.js runs the same
    with or without it: script.js calls QuantumFX.* and never waits for an answer.
 
-   1. Field  – a WebGL shader: the arena floor is an interference pattern made by
+   1. Field  – a WebGL shader with one arena per level; the arena floor is an interference pattern made by
                waves from the player's pod (cyan) and the opponent's pod (magenta).
    2. Sparks – a 2D canvas for particles, shards and slashes. Sleeps when empty.
    3. Moments – what each game event looks like (pick, reveal, clash, streak ...).
@@ -32,9 +32,14 @@ const QuantumFX = (() => {
 
     /* ---------- 1. Field ---------- */
     const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    /* Three arenas, one per level. They share the floor made of the two players' waves:
+       0 Easy   – the still lake: northern lights over calm water
+       1 Normal – the collapse chamber: electron orbits in a violet haze
+       2 Hard   – the event horizon: a black hole that pulls the floor in
+       uSeed gives every duel its own sky. */
     const FRAGMENT = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime, uWarp, uFocus, uForm; uniform vec2 uA, uB, uAmp;
+uniform vec2 uRes; uniform float uTime, uPhase, uFocus, uForm, uSwap, uLift; uniform vec2 uA, uB, uAmp, uWorld, uSeed;
 uniform vec4 uPulse[5]; uniform vec3 uPulseCol[5];
 const vec3 CY = vec3(.20,.86,.94), MG = vec3(1.,.26,.72), VI = vec3(.42,.30,1.);
 const float H = .60;
@@ -43,40 +48,125 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return .55*noise(p)+.28*noise(p*2.1+7.)+.17*noise(p*4.3+3.); }
 vec2 ground(vec2 uv){ float z = .30/max(H-uv.y,.004); return vec2((uv.x-.5)*uRes.x/uRes.y*z*2.1, z); }
-void main(){
-  vec2 uv = gl_FragCoord.xy/uRes; float asp = uRes.x/uRes.y; vec3 col;
-  // air: slow drifting haze and a few stars
-  float haze = fbm(vec2(uv.x*asp*1.4+uTime*.012, uv.y*1.7-uTime*.016));
-  col = mix(vec3(.030,.022,.070), vec3(.075,.050,.170), haze*haze*1.5);
-  float lean = uv.x;
-  vec3 side = mix(CY*uAmp.x, MG*uAmp.y, smoothstep(.12,.88,lean));
-  col += side*.13*exp(-abs(uv.y-H)*7.)*(.65+.6*haze);
-  if (uv.y > H-.02) {
-    vec2 g = uv*vec2(asp,1.)*46.; vec2 c = floor(g); float h = hash(c);
-    float tw = .55+.45*sin(uTime*(.6+h*1.6)+h*40.);
-    col += vec3(.75,.78,1.)*step(.965,h)*smoothstep(.13,.0,length(fract(g)-.5+(h-.98)*8.))*tw*.55*smoothstep(H-.02,H+.25,uv.y);
+mat2 turn(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+
+// Curtains of light: q.x across, q.y height above the horizon
+vec3 aurora(vec2 q, float s){
+  vec3 c = vec3(0.);
+  for (int i=0;i<3;i++) { float n = float(i);
+    float sway = noise(vec2(q.x*1.7+n*4.7+s*9., uTime*.07+n*3.));
+    float foot = .02+n*.055+sway*.17;
+    float up = q.y-foot;
+    float rays = .45+.75*noise(vec2(q.x*16.+sway*7.+n*9.+s*5., uTime*.22+n));
+    float light = smoothstep(-.012,.02,up)*exp(-max(up,0.)*(8.-n*1.4))*rays;
+    light *= smoothstep(.12,.62,noise(vec2(q.x*1.3-n*2.3+s*3., uTime*.05+n*5.)));
+    c += mix(vec3(.10,.95,.62), mix(vec3(.12,.55,.95),vec3(.52,.28,.95),fract(s*3.7)), clamp(up*5.+n*.16,0.,1.))*light;
   }
-  // floor: two wave sources and where they interfere
+  return c*.62;
+}
+// Three orbits around an unseen nucleus
+vec3 orbits(vec2 q, float s, float size){
+  vec3 c = vec3(0.);
+  for (int i=0;i<3;i++) { float n = float(i);
+    float spin = s*6.28+n*1.047+uTime*.035;
+    vec2 e = turn(spin)*q; e.y *= 2.9;
+    float d = (length(e)-size)/size;
+    float a = uTime*(.32+n*.11)+n*2.1+s*9.;
+    float gap = atan(e.y,e.x)-a; gap = mod(gap,6.2832)/6.2832;
+    vec3 tint = i==0 ? CY : (i==1 ? MG : VI*1.5);
+    c += tint*exp(-d*d*2600.)*(.10+.55*pow(gap,5.));
+    vec2 el = e-vec2(cos(a),sin(a))*size; el.y /= 2.9;
+    c += (tint+.35)*exp(-dot(el,el)*2600./(size*size*9.))*.9;
+  }
+  return c+VI*.16*exp(-dot(q,q)*9./(size*size*6.));
+}
+// The black hole: shadow, bent light around it, and the disc passing in front
+vec3 hole(vec2 q, float s, float R){
+  q = turn((s-.5)*.7)*q;
+  float r = length(q)/R;
+  vec2 e = vec2(q.x,q.y*5.2)/R; float d = length(e);
+  vec2 dir = turn(d*1.5-uTime*.55)*(e/max(d,.001)); // a turning spiral, without a seam
+  float swirl = .30+1.0*fbm(dir*2.6+vec2(d*2.2)+s*20.);
+  float disc = smoothstep(1.25,1.7,d)*smoothstep(4.6,1.9,d)*swirl*(1.-.42*clamp(e.x*.35,-1.,1.));
+  vec3 fire = mix(vec3(1.,.20,.07),vec3(1.,.80,.50),clamp(disc*1.1-.15,0.,1.));
+  float halo = exp(-max(r-1.,0.)*3.2)*(.55+.45*smoothstep(-.6,1.,q.y/R));
+  float ring = exp(-pow((r-1.05)*13.,2.));
+  vec3 c = (vec3(1.,.34,.12)*halo*.62 + vec3(1.,.78,.52)*ring*1.05)*smoothstep(.93,1.02,r);
+  float front = max(step(1.,r), smoothstep(.02,-.10,q.y/R));
+  return c+fire*disc*1.25*front+vec3(.55,.06,.07)*exp(-r*.32)*.30*smoothstep(.9,1.4,r);
+}
+vec3 scene(vec2 uv, float world, float s){
+  float asp = uRes.x/uRes.y, wide = min(asp,1.35); vec3 col;
+  vec2 q = vec2((uv.x-.5)*asp, uv.y-H);
+  float easy = step(world,.5), hard = step(1.5,world);
+  float haze = fbm(vec2(uv.x*asp*1.4+uTime*.012+s*30., uv.y*1.7-uTime*.016));
+  col = easy>.5 ? mix(vec3(.010,.030,.066),vec3(.022,.085,.150),haze*haze*1.5)
+      : hard>.5 ? mix(vec3(.028,.012,.026),vec3(.150,.030,.050),haze*haze*1.5)
+      : mix(vec3(.030,.022,.070),vec3(.075,.050,.170),haze*haze*1.5);
+  vec3 side = mix(CY*uAmp.x, MG*uAmp.y, smoothstep(.12,.88,uv.x));
+  col += side*(hard>.5?.06:.11)*exp(-abs(q.y)*7.)*(.65+.6*haze);
+  if (uv.y > H-.02) {
+    // stars; over the event horizon they are embers falling towards the hole
+    vec2 g = uv*vec2(asp,1.)*46.+s*50.; g.y += hard*uTime*.5; vec2 c = floor(g); float h = hash(c);
+    float tw = .55+.45*sin(uTime*(.6+h*1.6)+h*40.);
+    col += mix(vec3(.75,.78,1.),vec3(1.,.45,.20),hard)*step(.965,h)*smoothstep(.13,.0,length(fract(g)-.5+(h-.98)*8.))*tw*.6*smoothstep(H-.02,H+.25,uv.y);
+    if (easy>.5) col += aurora(q,s);
+    else if (hard>.5) { vec3 b = hole(q-vec2((s-.5)*.10*wide,.185+uLift), s, .070*wide);
+      float r = length(q-vec2((s-.5)*.10*wide,.185+uLift))/(.070*wide); col = col*smoothstep(.85,1.05,r)+b; }
+    else col += orbits(q-vec2(0.,.17+uLift), s, .25*wide);
+  }
   float below = smoothstep(H,H-.03,uv.y);
   if (below > 0.) {
     vec2 P = ground(uv), A = ground(uA), B = ground(uB);
-    float k = 15.0, w = uTime*(2.2+uWarp*9.);
+    if (easy>.5) P.x += .05*sin(P.y*5.+uTime*.7+s*9.);
+    if (hard>.5) { float far = smoothstep(.6,3.,P.y); P.x *= 1.+far*.35*sin(P.y*1.6-uTime*.8); }
+    float k = easy>.5 ? 9. : hard>.5 ? 21. : 15.;
     float da = length(P-A), db = length(P-B);
-    float a = .5+.5*sin(da*k-w), b = .5+.5*sin(db*k-w);
+    float a = .5+.5*sin(da*k-uPhase), b = .5+.5*sin(db*k-uPhase);
     float freq = k*(P.y*P.y/.30)/uRes.y; float aa = clamp(1.25-freq*1.1,0.,1.);
     // While the arena forms, each side's waves only exist behind their spreading front
     float reach = uForm*6., born = smoothstep(0.,.08,uForm);
     float fa = exp(-da*1.15)*uAmp.x*smoothstep(reach,reach-.45,da)*born, fb = exp(-db*1.15)*uAmp.y*smoothstep(reach,reach-.45,db)*born;
-    float a3 = a*a*a, b3 = b*b*b;
+    float sharp = easy>.5 ? 2. : hard>.5 ? 5. : 3.;
+    float a3 = pow(a,sharp), b3 = pow(b,sharp);
     vec3 f = CY*(a3*aa+.10)*fa*.95 + MG*(b3*aa+.10)*fb*.95;
     f += vec3(.80,.74,1.)*pow(a*b,3.)*sqrt(fa*fb)*1.25*aa;
-    f += VI*.10*exp(-P.y*.35)*uForm;
+    f += (easy>.5 ? vec3(.05,.45,.50) : hard>.5 ? vec3(.80,.12,.06) : VI)*.10*exp(-P.y*.35)*uForm;
     f += (CY*.55*exp(-da*da*26.)*uAmp.x + MG*.55*exp(-db*db*26.)*uAmp.y)*born;
     f += (CY*exp(-pow((da-reach)*5.,2.)) + MG*exp(-pow((db-reach)*5.,2.)))*born*(1.-uForm)*1.3;
+    if (easy>.5) { // the lake mirrors the lights, broken by small ripples
+      float rip = noise(vec2(P.x*7.,P.y*22.-uTime*.8))-.5;
+      f += aurora(vec2(q.x+rip*.05,-q.y*1.05+rip*.03),s)*.62*uForm;
+    }
+    if (hard>.5) { // glowing matter streams towards the hole
+      float lane = P.x*5.5/(1.+P.y*.25)+s*20.;
+      float flow = noise(vec2(lane*2.2, P.y*1.3-uTime*1.5+noise(vec2(lane*1.7,3.))*9.));
+      f += vec3(1.,.30,.08)*pow(flow,5.)*(.35+.9*smoothstep(.5,3.,P.y))*exp(-P.y*.12)*uForm*.95;
+      f += vec3(1.,.34,.12)*.34*exp(-pow((uv.x-.5-(s-.5)*.05)*asp/wide*5.,2.))*smoothstep(H-.24,H,uv.y)*uForm;
+    }
+    col = mix(col, (easy>.5 ? vec3(.008,.026,.048) : hard>.5 ? vec3(.030,.008,.016) : vec3(.022,.016,.055))+f, below);
+  }
+  return col;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy/uRes; float asp = uRes.x/uRes.y; vec3 col;
+  if (uSwap >= 1.) col = scene(uv,uWorld.y,uSeed.y);
+  else { // a wave from the horizon turns the old arena into the new one
+    vec2 out2 = (uv-vec2(.5,H))*vec2(asp,1.); float d = length(out2)/length(vec2(asp*.5,.6));
+    float front = uSwap*1.3, edge = exp(-pow((d-front+.08)*11.,2.));
+    vec2 bent = uv-normalize(out2+1e-4)*edge*.035/vec2(asp,1.);
+    float fresh = smoothstep(front,front-.16,d);
+    col = vec3(0.);
+    if (fresh < 1.) col += scene(bent,uWorld.x,uSeed.x)*(1.-fresh);
+    if (fresh > 0.) col += scene(bent,uWorld.y,uSeed.y)*fresh;
+    vec3 tint = uWorld.y<.5 ? vec3(.25,1.,.75) : uWorld.y>1.5 ? vec3(1.,.42,.18) : vec3(.62,.50,1.);
+    col += tint*edge*.38*smoothstep(0.,.12,uSwap)*(1.-uSwap*.7);
+  }
+  float below = smoothstep(H,H-.03,uv.y);
+  if (below > 0.) { vec2 P = ground(uv);
     for (int i=0;i<5;i++) { if (uPulse[i].w > .001) {
       float d = length(P-ground(uPulse[i].xy)), r = uPulse[i].z*3.4;
-      f += uPulseCol[i]*uPulse[i].w*exp(-pow((d-r)*(7.-uPulse[i].z*3.),2.))*1.5; } }
-    col = mix(col, vec3(.022,.016,.055)+f, below);
+      col += below*uPulseCol[i]*uPulse[i].w*exp(-pow((d-r)*(7.-uPulse[i].z*3.),2.))*1.5; } }
   }
   col *= mix(1., .55, uFocus)*mix(.25, 1., smoothstep(0.,.7,uForm));
   col *= 1.-.42*pow(length((uv-vec2(.5,.5))*vec2(.95,1.)),2.4)*2.;
@@ -84,11 +174,16 @@ void main(){
   gl_FragColor = vec4(max(col,0.),1.);
 }`;
 
+
     const field = {
         gl: null, canvas: null, uniforms: {}, scale: 0.7, last: 0, slow: 0,
         a: [0.25, 0.3], b: [0.75, 0.3], amp: [0.8, 0.8], ampTarget: [0.8, 0.8],
-        warp: 0, focus: 0, focusTarget: 0, formStart: null, pulses: []
+        warp: 0, focus: 0, focusTarget: 0, formStart: null, pulses: [], lift: 0,
+        phase: 0, arena: null, seed: 0.5, oldArena: 1, oldSeed: 0.5, swapStart: null, nextArena: null
     };
+    const ARENAS = { easy: 0, normal: 1, hard: 2 };
+    const WAVE_SPEED = [1.3, 2.2, 3.4]; // calm on Easy, restless on Hard
+    const SWAP_MS = 1500;
 
     function compile(gl, type, source) {
         const shader = gl.createShader(type);
@@ -112,7 +207,7 @@ void main(){
         const position = gl.getAttribLocation(program, 'p');
         gl.enableVertexAttribArray(position);
         gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-        ['uRes', 'uTime', 'uWarp', 'uFocus', 'uForm', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
+        ['uRes', 'uTime', 'uPhase', 'uFocus', 'uForm', 'uSwap', 'uLift', 'uWorld', 'uSeed', 'uA', 'uB', 'uAmp', 'uPulse', 'uPulseCol'].forEach((name) => {
             field.uniforms[name] = gl.getUniformLocation(program, name);
         });
         field.gl = gl;
@@ -135,6 +230,11 @@ void main(){
         }
     }
 
+    // The title screen of upright phones has buttons right on top of the floor, so it is quieter there
+    function restingLevel() {
+        return document.body.dataset.scene === 'title' && innerHeight > innerWidth ? 0.45 : 0.8;
+    }
+
     // The waves start exactly under the two pods, wherever the layout puts them
     function placeSources() {
         const spot = (pad, fallback) => {
@@ -151,9 +251,7 @@ void main(){
         } else {
             field.a = [0.2, 0.2];
             field.b = [0.8, 0.2];
-            // Upright phones have the buttons right on top of the floor, so keep it quieter there
-            const level = innerHeight > innerWidth ? 0.45 : 0.8;
-            field.ampTarget = [level, level];
+            field.ampTarget = [restingLevel(), restingLevel()];
         }
     }
 
@@ -166,6 +264,9 @@ void main(){
         field.amp = field.amp.map((v, i) => v + (field.ampTarget[i] - v) * ease);
         field.focus += (field.focusTarget - field.focus) * ease * 1.4;
         field.warp *= Math.exp(-step * 2.2);
+        // On the title screen of upright phones the sky moves up behind the logo, clear of the small text
+        const lift = restingLevel() < 0.8 ? 0.082 : 0;
+        field.lift += (lift - field.lift) * (calm() ? 1 : ease);
 
         const pulse = new Float32Array(20);
         const colours = new Float32Array(15);
@@ -177,7 +278,23 @@ void main(){
         });
         gl.uniform2f(u.uRes, field.canvas.width, field.canvas.height);
         gl.uniform1f(u.uTime, calm() ? 12 : now / 1000);
-        gl.uniform1f(u.uWarp, field.warp);
+        // Added up frame by frame, so a change of speed never makes the waves jump
+        field.phase = (field.phase + step * (WAVE_SPEED[field.arena || 0] + field.warp * 9)) % (Math.PI * 2000);
+        gl.uniform1f(u.uPhase, calm() ? 26 : field.phase);
+        let swap = field.swapStart === null ? 1 : clamp((now - field.swapStart) / SWAP_MS, 0, 1);
+        if (swap === 1 && field.swapStart !== null) {
+            field.swapStart = null;
+            const next = field.nextArena;
+            field.nextArena = null;
+            if (next !== null && next !== field.arena) {
+                changeArena(next, now);
+                swap = 0;
+            }
+        }
+        gl.uniform1f(u.uSwap, swap);
+        gl.uniform1f(u.uLift, field.lift);
+        gl.uniform2f(u.uWorld, field.oldArena, field.arena);
+        gl.uniform2f(u.uSeed, field.oldSeed, field.seed);
         gl.uniform1f(u.uFocus, field.focus);
         const formed = field.formStart === null ? 1 : clamp((now - field.formStart) / FORM_MS, 0, 1);
         gl.uniform1f(u.uForm, formed * formed * (3 - 2 * formed));
@@ -187,6 +304,31 @@ void main(){
         gl.uniform4fv(u.uPulse, pulse);
         gl.uniform3fv(u.uPulseCol, colours);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function changeArena(number, now) {
+        field.oldArena = field.arena;
+        field.oldSeed = field.seed;
+        field.arena = number;
+        // At least a quarter away from the last one, so two duels in a row never look the same
+        field.seed = (field.oldSeed + random(0.25, 0.75)) % 1;
+        field.swapStart = now;
+    }
+
+    // Shows the arena of a level. Every call also gives it a new sky.
+    function arena(level) {
+        const number = ARENAS[level];
+        document.body.dataset.arena = level; // colours of the still background without WebGL
+        if (field.arena === null || !field.gl || calm()) {
+            field.arena = number;
+            field.seed = Math.random();
+            field.swapStart = null;
+            if (field.gl) requestAnimationFrame(drawField);
+        } else if (field.swapStart !== null) {
+            field.nextArena = number; // let the running change finish first
+        } else {
+            changeArena(number, performance.now());
+        }
     }
 
     function pulseAt(x, y, colour, power = 1) {
@@ -670,7 +812,8 @@ void main(){
 
     // The field leans towards whoever is ahead: streaks feed cyan, lost rounds feed magenta
     function setMood(streak, rounds) {
-        field.ampTarget = [clamp(0.8 + streak * 0.09, 0.8, 1.5), clamp(0.8 + (3 - rounds) * 0.2, 0.8, 1.4)];
+        const base = restingLevel();
+        field.ampTarget = [clamp(base + streak * 0.09, base, 1.5), clamp(base + (3 - rounds) * 0.2, base, 1.4)];
         document.body.classList.toggle('last-round', rounds === 1);
         document.body.classList.toggle('on-fire', streak >= 3);
     }
@@ -867,6 +1010,6 @@ void main(){
 
     return {
         start: safe(start), pick: safe(pick), clash: safe(clash), reset: safe(reset), scene: safe(scene), focus: safe(focus),
-        opening: safe(opening), openingEnd: safe(openingEnd)
+        arena: safe(arena), opening: safe(opening), openingEnd: safe(openingEnd)
     };
 })();
